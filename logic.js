@@ -1,4 +1,4 @@
-/* Vybivanie nomerov 2.6.3: shared game logic */
+/* Vybivanie nomerov 2.6.4: shared game logic */
 (function(root){
 root.L=(function(){
 'use strict';
@@ -388,6 +388,7 @@ const SKINS={
 // 2.5.3: \u0443 \u043a\u0430\u0436\u0434\u043e\u0439 \u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0438 \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u044f (col) \u0438 \u043f\u043e\u0434\u043f\u0438\u0441\u044c (cap). \u0420\u0435\u0434\u043a\u043e\u0441\u0442\u044c r \u2014 \u0438\u043d\u0434\u0435\u043a\u0441 \u0432 STK_R (\u043d\u043e\u043c\u0435\u0440\u0430 \u0438\u043d\u0434\u0435\u043a\u0441\u043e\u0432 \u043d\u0435 \u043c\u0435\u043d\u044f\u044e\u0442\u0441\u044f:
 // 3 \u2014 \u041b\u0435\u0433\u0435\u043d\u0434\u0430\u0440\u043d\u0430\u044f, 4 \u2014 \u043d\u043e\u0432\u0430\u044f \u041c\u0438\u0444\u0438\u0447\u0435\u0441\u043a\u0430\u044f; \u043f\u043e\u0440\u044f\u0434\u043e\u043a \u00ab\u043f\u043e \u043a\u0440\u0443\u0442\u043e\u0441\u0442\u0438\u00bb \u2014 STK_RANK)
 const STICKERS={
+  founder:{n:'\u041e\u0441\u043d\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u0441\u0435\u0437\u043e\u043d\u0430',v:160000,bb:0,r:3,col:'limited',cap:'\u0413\u043e\u043b\u043e\u0433\u0440\u0430\u0444\u0438\u0447\u0435\u0441\u043a\u0430\u044f \u0441\u0435\u0440\u0438\u044f'},
   bolt:{n:'\u041c\u043e\u043b\u043d\u0438\u044f',v:2000,r:0,col:'emo',cap:'\u0417\u0430\u0440\u044f\u0436\u0435\u043d'},flame:{n:'\u041f\u043b\u0430\u043c\u044f',v:2000,r:0,col:'emo',cap:'\u0411\u0435\u0437 \u0442\u043e\u0440\u043c\u043e\u0437\u043e\u0432'},star:{n:'\u0417\u0432\u0435\u0437\u0434\u0430',v:2000,r:0,col:'emo',cap:'\u0417\u0432\u0435\u0437\u0434\u0430 \u0440\u0430\u0439\u043e\u043d\u0430'},check:{n:'\u0428\u0430\u0448\u043a\u0438',v:2000,r:0,col:'emo',cap:'\u0424\u0438\u043d\u0438\u0448 \u0437\u0430 \u043c\u043d\u043e\u0439'},heart:{n:'\u0421\u0435\u0440\u0434\u0446\u0435',v:2000,r:0,col:'emo',cap:'\u041b\u044e\u0431\u043b\u044e \u0441\u0432\u043e\u044e \u043b\u0430\u0441\u0442\u043e\u0447\u043a\u0443'},
   one:{n:'\u041d\u043e\u043c\u0435\u0440 \u043e\u0434\u0438\u043d',v:5000,r:1,col:'emo',cap:'\u041f\u0435\u0440\u0432\u044b\u0439 \u043d\u0430 \u0440\u0430\u0439\u043e\u043d\u0435'},clover:{n:'\u041a\u043b\u0435\u0432\u0435\u0440',v:5000,r:1,col:'emo',cap:'\u0424\u0430\u0440\u0442\u043e\u0432\u044b\u0439'},wing:{n:'\u041a\u0440\u044b\u043b\u044c\u044f',v:5000,r:1,col:'emo',cap:'\u041b\u0435\u0447\u0443 \u043d\u0438\u0437\u043a\u043e'},
   crown:{n:'\u041a\u043e\u0440\u043e\u043d\u0430',v:15000,r:2,col:'emo',cap:'\u0425\u043e\u0437\u044f\u0438\u043d \u0434\u0432\u043e\u0440\u0430'},rocket:{n:'\u0420\u0430\u043a\u0435\u0442\u0430',v:15000,r:2,col:'emo',cap:'\u0421 \u043c\u0435\u0441\u0442\u0430 \u0432 \u043a\u0430\u0440\u044c\u0435\u0440'},
@@ -401,7 +402,7 @@ const STICKERS={
   rp13:{n:'\u0411\u0440\u043e\u0434\u044f\u0433\u0430',v:15000,r:2,col:'rp',img:1},rp14:{n:'\u0411\u043e\u0435\u0432\u0430\u044f \u043a\u043b\u0430\u0441\u0441\u0438\u043a\u0430',v:2000,r:0,col:'rp',img:1},rp15:{n:'\u0426\u0430\u0440\u044c \u0434\u043e\u0440\u043e\u0433',v:2000,r:0,col:'rp',img:1}
 };
 // \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u0438: \u0441\u043a\u0438\u043d\u044b \u0438 \u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0438 \u0441\u0435\u0437\u043e\u043d\u0430 \u2014 \u00ab\u042d\u043c\u043e\u0446\u0438\u0438 \u043b\u0443\u0447\u0448\u0435 \u041f\u041a\u00bb, \u043d\u043e\u0432\u044b\u0435 \u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0438 \u2014 \u00ab\u0420\u0432\u0430\u043d\u044b\u0435 \u043f\u0440\u0438\u043d\u0446\u0438\u043f\u044b\u00bb
-const COLLECTIONS={emo:{n:'\u042d\u043c\u043e\u0446\u0438\u0438 \u043b\u0443\u0447\u0448\u0435 \u041f\u041a'},rp:{n:'\u0420\u0432\u0430\u043d\u044b\u0435 \u043f\u0440\u0438\u043d\u0446\u0438\u043f\u044b'}};
+const COLLECTIONS={limited:{n:'\u041b\u0438\u043c\u0438\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0435 \u0441\u0435\u0440\u0438\u0438'},emo:{n:'\u042d\u043c\u043e\u0446\u0438\u0438 \u043b\u0443\u0447\u0448\u0435 \u041f\u041a'},rp:{n:'\u0420\u0432\u0430\u043d\u044b\u0435 \u043f\u0440\u0438\u043d\u0446\u0438\u043f\u044b'}};
 const colOf=(kind,v)=>kind==='skin'?(SKINS[v]?'emo':''):((STICKERS[v]&&STICKERS[v].col)||'');
 const SKIN_R=[{n:'\u041e\u0431\u044b\u0447\u043d\u044b\u0439',c:'#8e8e93',w:70},{n:'\u041d\u0435\u043e\u0431\u044b\u0447\u043d\u044b\u0439',c:'#30d158',w:22},{n:'\u0420\u0435\u0434\u043a\u0438\u0439',c:'#0a84ff',w:6.5},{n:'\u042d\u043f\u0438\u0447\u0435\u0441\u043a\u0438\u0439',c:'#bf5af2',w:1.5},{n:'\u0423\u043d\u0438\u043a\u0430\u043b\u044c\u043d\u044b\u0439',c:'#ff9f0a',w:0}];
 const STK_R=[{n:'\u041e\u0431\u044b\u0447\u043d\u0430\u044f',c:'#8e8e93',w:70},{n:'\u0420\u0435\u0434\u043a\u0430\u044f',c:'#0a84ff',w:22},{n:'\u042d\u043f\u0438\u0447\u0435\u0441\u043a\u0430\u044f',c:'#bf5af2',w:6.5},{n:'\u041b\u0435\u0433\u0435\u043d\u0434\u0430\u0440\u043d\u0430\u044f',c:'#ffd60a',w:1.5},{n:'\u041c\u0438\u0444\u0438\u0447\u0435\u0441\u043a\u0430\u044f',c:'#ff453a',w:0}];
@@ -441,6 +442,10 @@ const REF_LVL=3;
 function refRewardFor(stars,prem){return REF_REW[plusTier(stars)+1]+(prem?REF_PREM:0)}
 function invRewardFor(stars,prem){return INV_REW[plusTier(stars)+1]+(prem?INV_PREM:0)}
 function refCapFor(stars){return REF_CAP[plusTier(stars)+1]}
+function refCoinsFor(prem){return REF_REW[0]+(prem?REF_PREM:0)}
+function refBlatFor(stars){return Math.floor((REF_REW[plusTier(stars)+1]-REF_REW[0])/200)}
+function invCoinsFor(prem){return INV_REW[0]+(prem?INV_PREM:0)}
+function invBlatFor(stars){return Math.floor((INV_REW[plusTier(stars)+1]-INV_REW[0])/200)}
 
 /* ---------- \u0441\u0435\u0437\u043e\u043d\u043d\u044b\u0439 \u043f\u0440\u043e\u043f\u0443\u0441\u043a: 100 \u0443\u0440\u043e\u0432\u043d\u0435\u0439 ---------- */
 const SPECIAL={
@@ -465,7 +470,7 @@ function buildPass(){
     else if(i%4===0)p={m:(60+i*2)*GOLD_RATE};
     else if(i%3===0)p={m:Math.round((2000+i*120)/50)*50};
     else p={m:(40+i)*GOLD_RATE};
-    P.push(p);
+    P.push(p.skin||p.plate?p:{blat:Math.max(1,Math.round((p.m||5000)/200))});
   }
   return{F,P};
 }
@@ -505,7 +510,7 @@ function cleanText(s,n){return String(s==null?'':s).replace(INVIS,'').trim().sli
 /* ---------- \u0441\u043e\u0441\u0442\u043e\u044f\u043d\u0438\u0435 \u0438\u0433\u0440\u043e\u043a\u0430 ---------- */
 function newVeh(k){return k==='car'?{skin:'car:sedan',sid:'f:car',c1:'orange',c2:'white',wh:'std',kit:'none',st:[],plate:0}:{skin:'bike:std',sid:'f:bike',c1:'orange',c2:'black',wh:'std',kit:'none',st:[],plate:0}}
 const freeP=()=>TIERS.map(()=>0);
-function fresh(){return{v:25,pv:'',bal:START_BAL,keys:0,box:[],inv:[],nextId:1,opened:0,spent:0,best:null,
+function fresh(){return{v:25,pv:'',blat:0,holds:[],styles:[],offStyles:[],paidStyles:{},rankXp:0,tradeDay:{},bal:START_BAL,keys:0,box:[],inv:[],nextId:1,opened:0,spent:0,best:null,
   xp:0,prem:0,don:0,cf:[],cp:[],titles:[],title:'',
   daily:{d:'',q:[],p:{},done:[]},week:{w:-1,xp:0,opts:[],got:[]},
   fire:{n:0,d:'',best:0,rep:0,lost:null},rb:null,
@@ -547,6 +552,12 @@ function cleanGive(g){
 }
 function normalize(o){
   const s=fresh();if(!o||typeof o!=='object')return s;
+  s.blat=Math.trunc(num(o.blat));s.rankXp=Math.max(0,Math.trunc(num(o.rankXp)));
+  s.styles=Array.isArray(o.styles)?o.styles.filter(x=>typeof x==='string'):[];
+  s.offStyles=Array.isArray(o.offStyles)?o.offStyles.filter(x=>typeof x==='string'):[];
+  s.paidStyles=o.paidStyles&&typeof o.paidStyles==='object'?o.paidStyles:{};
+  s.holds=Array.isArray(o.holds)?o.holds.filter(h=>h&&h.n>0&&h.until>Date.now()):[];
+  s.tradeDay=o.tradeDay&&typeof o.tradeDay==='object'?o.tradeDay:{};
   const old=num(o.v)<21;
   // 2.5.3: \u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0438 \u043a\u043b\u0435\u044f\u0442\u0441\u044f \u043d\u0430\u0432\u0441\u0435\u0433\u0434\u0430. \u041d\u0430\u043a\u043b\u0435\u0439\u043a\u0438, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0432 2.4 \u0438 \u0440\u0430\u043d\u044c\u0448\u0435 \u043f\u0440\u043e\u0441\u0442\u043e \u00ab\u0432\u0438\u0441\u0435\u043b\u0438\u00bb \u043d\u0430 \u043c\u0430\u0448\u0438\u043d\u0435, \u043f\u0440\u0438 \u043f\u0435\u0440\u0435\u0445\u043e\u0434\u0435 \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u044e\u0442\u0441\u044f \u0432 \u0438\u043d\u0432\u0435\u043d\u0442\u0430\u0440\u044c
   const old25=num(o.v)<25;
@@ -571,7 +582,7 @@ function normalize(o){
   if(o.daily&&typeof o.daily==='object')s.daily={d:String(o.daily.d||''),q:arrS(o.daily.q).filter(q=>QUESTS[q]),p:(o.daily.p&&typeof o.daily.p==='object')?o.daily.p:{},done:arrS(o.daily.done)};
   if(o.week&&typeof o.week==='object')s.week={w:num(o.week.w,-1),xp:num(o.week.xp),opts:Array.isArray(o.week.opts)?o.week.opts.slice(0,4).map(x=>{const g=x&&typeof x==='object'?x:{};if(g.g&&!g.m)return{m:Math.floor(num(g.g))*GOLD_RATE};return g}):[],got:arrN(o.week.got).slice(0,2)};
   if(o.fire&&typeof o.fire==='object'){const f=o.fire;s.fire={n:Math.max(0,Math.floor(num(f.n))),d:String(f.d||''),best:Math.max(0,Math.floor(num(f.best))),rep:num(f.rep),lost:f.lost&&typeof f.lost==='object'&&num(f.lost.n)>0?{n:Math.floor(num(f.lost.n)),d:String(f.lost.d||'')}:null}}
-  if(o.rb&&typeof o.rb==='object'){const r=o.rb;s.rb={by:cleanNick(r.by),tot:Math.max(0,Math.floor(num(r.tot))),got:Math.max(0,Math.min(INV_DAYS,Math.floor(num(r.got)))),d:String(r.d||''),st:['wait','on','done'].includes(r.st)?r.st:'wait'}}
+  if(o.rb&&typeof o.rb==='object'){const r=o.rb;s.rb={by:cleanNick(r.by),blatTot:Math.max(0,int(r.blatTot)),tot:Math.max(0,Math.floor(num(r.tot))),got:Math.max(0,Math.min(INV_DAYS,Math.floor(num(r.got)))),d:String(r.d||''),st:['wait','on','done'].includes(r.st)?r.st:'wait'}}
   if(o.games&&typeof o.games==='object'){
     for(const g of PAY_GAMES)if(o.games[g])s.games[g]={best:num(o.games[g].best)};
     s.games.acc=num(o.games.acc);s.games.runs=num(o.games.runs);
@@ -603,6 +614,10 @@ function normalize(o){
     if(x.k==='sticker'&&STICKERS[x.v]){const it=fix({id:x.id,k:'sticker',v:x.v,t:num(x.t),src:String(x.src||'').slice(0,12)});if(!old25&&typeof x.on==='string'&&/^(i\d{1,12}|f:(car|bike))$/.test(x.on))it.on=x.on;return it}
     return null;
   }).filter(Boolean);
+  for(const [list,raw] of [[s.inv,o.inv],[s.box,o.box]]){
+    const sources=new Map((Array.isArray(raw)?raw:[]).filter(Boolean).map(i=>[i.id,i]));
+    for(const item of list){const orig=sources.get(item.id);if(orig)for(const k of ['serial','edition','stock','lockUntil'])if(orig[k])item[k]=orig[k]}
+  }
   s.nextId=Math.max(num(o.nextId,1),maxId+1);
   s.box.forEach(x=>{if(!x.id)x.id=s.nextId++});s.inv.forEach(x=>{if(!x.id)x.id=s.nextId++});
   s.show=arrN(o.show).filter((id,i,a)=>a.indexOf(id)===i&&s.box.some(b=>b.id===id)).slice(0,3);
@@ -633,7 +648,7 @@ const worth=S=>S.box.reduce((s,x)=>s+x.price,0);
 function badges(S){const L=level(S);return[10,30,50,100].filter(x=>L>=x)}
 function addXp(S,n,ctx){
   n=Math.round(n);if(!seasonOn(ctx.now)||!(n>0))return 0;
-  const b=level(S);S.xp+=n;const a=level(S);
+  const b=level(S);S.xp+=n;S.rankXp+=n;const a=level(S);
   weekTick(S,ctx.now,ctx.srv);S.week.xp+=n;
   if(a>b){
     ctx.notes.push('\u0423\u0440\u043e\u0432\u0435\u043d\u044c \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430 '+a+'! \u041d\u0430\u0433\u0440\u0430\u0434\u0430 \u0436\u0434\u0451\u0442 \u0432 \u00ab\u0421\u0435\u0437\u043e\u043d\u0435\u00bb');
@@ -687,6 +702,7 @@ function weekTick(S,now,srv){const w=weekId(now);if(S.week.w!==w&&srv!==false)S.
 /* ---------- \u043d\u0430\u0433\u0440\u0430\u0434\u044b ---------- */
 function rewardText(r){
   if(!r)return{a:'',b:''};
+  if(r.blat)return{a:r.blat+' \u0431\u043b\u0430\u0442\u0430',b:'\u0411\u043b\u0430\u0442'};
   if(r.m)return{a:fmt(r.m),b:'\u043c\u043e\u043d\u0435\u0442\u044b'};
   if(r.k)return{a:keyN(r.k),b:'\u043a\u043b\u044e\u0447\u0438'};
   if(r.sc)return{a:'\u041a\u0435\u0439\u0441 \u0441\u043e \u0441\u043a\u0438\u043d\u0430\u043c\u0438',b:r.sc>1?'\u00d7'+r.sc:'\u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0431\u0435\u0441\u043f\u043b\u0430\u0442\u043d\u043e'};
@@ -706,6 +722,7 @@ function addPlate(S,it,src,now){
 function addInv(S,k,v,src,now){const it={id:S.nextId++,k,v,t:now||Date.now(),src:src||''};S.inv.push(it);return it}
 function grant(S,r,src,now){
   if(!r)return;
+  if(r.blat)S.blat+=r.blat;
   if(r.m)S.bal+=r.m;if(r.k)S.keys+=r.k;
   if(r.sc)S.free.sc+=r.sc;if(r.tc)S.free.tc+=r.tc;
   if(r.pv&&TIERS[r.pv.t])S.free.p[r.pv.t]+=r.pv.n;
@@ -726,7 +743,7 @@ function inbox(S,text,now){S.inbox.push({t:now||Date.now(),text:String(text).sli
 const buyback=x=>Math.floor(x.price*BUYBACK);
 const invValue=x=>x.k==='skin'?SKINS[x.v].v:STICKERS[x.v].v;
 // \u0441\u043a\u0443\u043f\u0449\u0438\u043a: \u0434\u043b\u044f \u00ab\u0420\u0432\u0430\u043d\u044b\u0445 \u043f\u0440\u0438\u043d\u0446\u0438\u043f\u043e\u0432\u00bb \u2014 \u043e\u0442 \u0441\u0442\u0430\u0440\u043e\u0439 \u0446\u0435\u043d\u044b (bb), \u0438\u043d\u0430\u0447\u0435 \u043f\u043e\u0434\u043e\u0440\u043e\u0436\u0430\u043d\u0438\u0435 \u0434\u0430\u043b\u043e \u0431\u044b \u043c\u043e\u043d\u0435\u0442\u044b \u0438\u0437 \u0432\u043e\u0437\u0434\u0443\u0445\u0430
-const invBuyback=x=>Math.floor((x.k==='skin'?SKINS[x.v].v:(STICKERS[x.v].bb||STICKERS[x.v].v))*BUYBACK);
+const invBuyback=x=>Math.floor((x.k==='skin'?SKINS[x.v].v:(STICKERS[x.v].bb??STICKERS[x.v].v))*BUYBACK);
 function sellQuick(S,id,ctx){
   const k=S.box.findIndex(x=>x.id===id);if(k<0)return -1;
   const x=S.box[k];if(x.pin)return -2;
@@ -899,8 +916,8 @@ function needCoins(S,n){if(S.bal<n)fail('\u041d\u0435 \u0445\u0432\u0430\u0442\u
 function needKeys(S,n){if(S.keys<n)fail('\u041d\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u043a\u043b\u044e\u0447\u0435\u0439: \u043d\u0443\u0436\u043d\u043e '+keyN(n))}
 // \u041e\u043f\u043b\u0430\u0442\u0430: \u043c\u043e\u043d\u0435\u0442\u0430\u043c\u0438, \u043a\u043b\u044e\u0447\u0430\u043c\u0438 \u0438\u043b\u0438 \u0431\u0435\u0441\u043f\u043b\u0430\u0442\u043d\u044b\u043c \u043a\u0435\u0439\u0441\u043e\u043c (\u0432\u0430\u0443\u0447\u0435\u0440\u043e\u043c)
 function pay(S,how,price,keys,ctx){
-  if(how==='key'){needKeys(S,keys);S.keys-=keys}
-  else{needCoins(S,price);S.bal-=price;S.spent+=price}
+  if(how==='key')fail('\u041a\u0435\u0439\u0441\u044b \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0437\u0430 \u0438\u0433\u0440\u043e\u0432\u044b\u0435 \u043c\u043e\u043d\u0435\u0442\u044b');
+  needCoins(S,price);S.bal-=price;S.spent+=price
 }
 function rollOne(S,tier,c,reg,ctx){
   const t=TIERS[tier];if(c==='mix')c=pick(COUNTRIES);
@@ -910,7 +927,27 @@ function rollOne(S,tier,c,reg,ctx){
   if(item.m>=1)quest(S,'rare1',1,false,ctx);
   return{item,c,rare:item.m>=3||item.price>=50000};
 }
+const BLAT_STYLES={nick:{n:'\u041d\u0438\u043a \u00ab\u0410\u043c\u0435\u0442\u0438\u0441\u0442\u00bb',price:200},profile:{n:'\u041f\u0440\u043e\u0444\u0438\u043b\u044c \u00ab\u041f\u0435\u0440\u043b\u0430\u043c\u0443\u0442\u0440\u00bb',price:400},garage:{n:'\u0413\u0430\u0440\u0430\u0436 \u00ab\u041f\u043e\u043b\u044f\u0440\u043d\u043e\u0435 \u0441\u0438\u044f\u043d\u0438\u0435\u00bb',price:600},frame:{n:'\u0420\u0430\u043c\u043a\u0430 \u00ab\u0425\u0440\u043e\u043c\u00bb',price:300},effect:{n:'\u041f\u043e\u0434\u0441\u0432\u0435\u0442\u043a\u0430 \u00ab\u041d\u0435\u043e\u043d\u00bb',price:500}};
+const BLAT_SETS=[{n:'\u0410\u043c\u0435\u0442\u0438\u0441\u0442',look:'nick',blat:800,stars:99},{n:'\u041f\u0435\u0440\u043b\u0430\u043c\u0443\u0442\u0440',look:'profile',blat:2600,stars:299},{n:'\u0421\u0438\u044f\u043d\u0438\u0435',look:'garage',blat:7300,stars:799}];
+function ownLook(S,id){return (S.styles||[]).includes(id)||Number((S.paidStyles||{})[id])>0}
+function hasLook(S,id){return ownLook(S,id)&&!(S.offStyles||[]).includes(id)}
+function activeLooks(S){return Object.keys(BLAT_STYLES).filter(id=>hasLook(S,id))}
+function hasBlatPlate(S){return (S.box||[]).some(x=>x&&x.pl&&x.pl.c==='sp'&&x.pl.t==='\u041f\u041e\u041b\u042f\u0420\u0418\u0421')}
+const BLAT_PACKS=[{stars:100,n:1000},{stars:300,n:3150},{stars:700,n:7700},{stars:1500,n:18000}];
+function marketFunds(S,t){return S.blat-S.holds.reduce((sum,h)=>sum+(h.until>t?h.n:0),0)}
+function spendBlat(S,n,t,market){
+  if(!Number.isSafeInteger(n)||n<=0)fail('\u041d\u0435\u0432\u0435\u0440\u043d\u0430\u044f \u0441\u0443\u043c\u043c\u0430');
+  if((market?marketFunds(S,t):S.blat)<n)fail('\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e\u0433\u043e \u0431\u043b\u0430\u0442\u0430');
+  if(!market){let rest=n;for(const h of S.holds){if(h.until<=t)continue;const take=Math.min(rest,h.n);h.n-=take;rest-=take;if(!rest)break}}
+  S.blat-=n;
+}
 const ACTIONS={
+  blatStyle(S,p,ctx){if(!Object.hasOwn(BLAT_STYLES,p.id)||ownLook(S,p.id))fail('\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e');spendBlat(S,BLAT_STYLES[p.id].price,ctx.now,false);S.styles.push(p.id);S.offStyles=(S.offStyles||[]).filter(k=>k!==p.id);return{msg:'\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u043e'}},
+  blatStyleUse(S,p){if(!Object.hasOwn(BLAT_STYLES,p.id)||!ownLook(S,p.id))fail('\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u043d\u0435 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u043e');const off=S.offStyles||(S.offStyles=[]);const i=off.indexOf(p.id);if(i>=0){off.splice(i,1);return{msg:'\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u043e'}}off.push(p.id);return{msg:'\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u043e'}},
+  blatPlate(S,p,ctx){if(hasBlatPlate(S))fail('\u041d\u043e\u043c\u0435\u0440 \u00ab\u041f\u043e\u043b\u044f\u0440\u0438\u0441\u00bb \u0443\u0436\u0435 \u0432 \u0433\u0430\u0440\u0430\u0436\u0435');if(S.box.length>=BOX_CAP)fail('\u0413\u0430\u0440\u0430\u0436 \u043f\u043e\u043b\u043e\u043d');spendBlat(S,1200,ctx.now,false);addPlate(S,{pl:{c:'sp',t:'\u041f\u041e\u041b\u042f\u0420\u0418\u0421',b:3500},m:2,f:.016,pt:264,w:1},'exclusive',ctx.now);return{msg:'\u041d\u043e\u043c\u0435\u0440 \u00ab\u041f\u043e\u043b\u044f\u0440\u0438\u0441\u00bb \u0432 \u0433\u0430\u0440\u0430\u0436\u0435'}},
+
+  blatPremium(S,p,ctx){if(!seasonOn(ctx.now)||isPrem(S,ctx.now))fail('Premium \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d');spendBlat(S,2500,ctx.now,false);S.prem=SEASON.end;return{msg:'Premium \u0430\u043a\u0442\u0438\u0432\u0438\u0440\u043e\u0432\u0430\u043d'}},
+
   welcome(S){S.welcome='';return{}},
   inboxSeen(S){S.inbox=[];return{}},
   nick(S,p){const v=cleanNick(p.nick);if(v.length<2)fail('\u041d\u0438\u043a \u043e\u0442 2 \u0434\u043e 20 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432');S.nick=v;return{msg:'\u041d\u0438\u043a \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d'}},
@@ -1004,8 +1041,8 @@ const ACTIONS={
   // \u0411\u043e\u043d\u0443\u0441 \u043f\u0440\u0438\u0433\u043b\u0430\u0448\u0451\u043d\u043d\u043e\u043c\u0443: \u0447\u0430\u0441\u0442\u044c \u0432 \u0434\u0435\u043d\u044c, 10 \u0434\u043d\u0435\u0439
   rbClaim(S,p,ctx){
     if(!rbReady(S,ctx.now))fail(S.rb&&S.rb.st==='wait'?'\u0411\u043e\u043d\u0443\u0441 \u043e\u0442\u043a\u0440\u043e\u0435\u0442\u0441\u044f \u043d\u0430 '+REF_LVL+' \u0443\u0440\u043e\u0432\u043d\u0435 \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430':'\u0421\u0435\u0433\u043e\u0434\u043d\u044f \u0431\u043e\u043d\u0443\u0441 \u0443\u0436\u0435 \u043f\u043e\u043b\u0443\u0447\u0435\u043d');
-    const r=S.rb;const m=rbPart(r);r.got++;r.d=mskDate(ctx.now);if(r.got>=INV_DAYS)r.st='done';S.bal+=m;
-    return{msg:'\u0411\u043e\u043d\u0443\u0441 \u0434\u0440\u0443\u0433\u0430, \u0434\u0435\u043d\u044c '+r.got+' \u0438\u0437 '+INV_DAYS+': +'+fmt(m),m};
+    const r=S.rb;const m=rbPart(r),bonus=rbPart({tot:r.blatTot||0,got:r.got});S.blat+=bonus;r.got++;r.d=mskDate(ctx.now);if(r.got>=INV_DAYS)r.st='done';S.bal+=m;
+    return{msg:'\u0411\u043e\u043d\u0443\u0441 \u0434\u0440\u0443\u0433\u0430, \u0434\u0435\u043d\u044c '+r.got+' \u0438\u0437 '+INV_DAYS+': +'+fmt(m)+(bonus?' \u0438 '+bonus+' \u0431\u043b\u0430\u0442\u0430':''),m};
   },
   // ----- \u043e\u0431\u043c\u0435\u043d: \u0442\u043e\u043b\u044c\u043a\u043e \u043a\u043b\u044e\u0447\u0438 \u0432 \u043c\u043e\u043d\u0435\u0442\u044b -----
   k2c(S,p){const n=int(p.n);if(!(n>=1&&n<=1000000))fail('\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u043a\u043e\u043b\u0438\u0447\u0435\u0441\u0442\u0432\u043e \u043a\u043b\u044e\u0447\u0435\u0439');needKeys(S,n);S.keys-=n;S.bal+=n*KEY_COINS;return{msg:keyN(n)+' \u2192 '+fmt(n*KEY_COINS)}},
@@ -1192,7 +1229,7 @@ const ACTIONS={
     const f=cleanItemFields({m:p.m,f:p.f==null||p.f===''?.05:p.f,pt:p.pt,w:p.w});
     const it=addPlate(S,Object.assign({pl},f),'admin',ctx.now);return{msg:'\u041d\u043e\u043c\u0435\u0440 '+plateText(pl)+' \u0432 \u0433\u0430\u0440\u0430\u0436\u0435',item:it};
   },
-  admSkin(S,p,ctx){needAdm(ctx);const v=String(p.v);if(SKINS[v]&&!SKINS[v].free){addInv(S,'skin',v,'admin',ctx.now);return{msg:'\u0421\u043a\u0438\u043d \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d'}}if(STICKERS[v]){addInv(S,'sticker',v,'admin',ctx.now);return{msg:'\u041d\u0430\u043a\u043b\u0435\u0439\u043a\u0430 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u0430'}}fail('\u041d\u0435\u0442 \u0442\u0430\u043a\u043e\u0433\u043e \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u0430')}
+  admSkin(S,p,ctx){needAdm(ctx);const v=String(p.v);if(SKINS[v]&&!SKINS[v].free){addInv(S,'skin',v,'admin',ctx.now);return{msg:'\u0421\u043a\u0438\u043d \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d'}}if(STICKERS[v]&&STICKERS[v].col!=='limited'){addInv(S,'sticker',v,'admin',ctx.now);return{msg:'\u041d\u0430\u043a\u043b\u0435\u0439\u043a\u0430 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u0430'}}fail('\u041d\u0435\u0442 \u0442\u0430\u043a\u043e\u0433\u043e \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u0430')}
 };
 function needAdm(ctx){if(!ctx.admin)fail('\u0422\u043e\u043b\u044c\u043a\u043e \u0434\u043b\u044f \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u0430')}
 function act(S,a,p,ctx){
@@ -1203,7 +1240,7 @@ function act(S,a,p,ctx){
   r.notes=ctx.notes;return r;
 }
 // \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044f, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u043a\u043b\u0438\u0435\u043d\u0442 \u043f\u0440\u0438\u043c\u0435\u043d\u044f\u0435\u0442 \u0443 \u0441\u0435\u0431\u044f \u0441\u0440\u0430\u0437\u0443, \u043d\u0435 \u0434\u043e\u0436\u0438\u0434\u0430\u044f\u0441\u044c \u0441\u0435\u0440\u0432\u0435\u0440\u0430 (\u0432 \u043d\u0438\u0445 \u043d\u0435\u0442 \u0441\u043b\u0443\u0447\u0430\u0439\u043d\u043e\u0441\u0442\u0438)
-const OPTIMISTIC=new Set(['welcome','inboxSeen','title','hint','pin','claim','claimAll','questClaim','vset','k2c','buyColor','buyWheel','buyKit','nick','dayClaim','fireFix','rbClaim','fav','showSet','privSet']);
+const OPTIMISTIC=new Set(['welcome','inboxSeen','title','hint','pin','claim','claimAll','questClaim','vset','k2c','buyColor','buyWheel','buyKit','nick','dayClaim','fireFix','rbClaim','fav','showSet','privSet','blatStyleUse']);
 // ==/LOGIC==
 
 // ==FILTER== \u0424\u0438\u043b\u044c\u0442\u0440 \u043c\u0430\u0442\u0430 \u0438 \u0441\u0441\u044b\u043b\u043e\u043a \u0434\u043b\u044f \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0435\u0432. \u041b\u043e\u0432\u0438\u0442 \u0437\u0430\u043c\u0435\u043d\u044b \u0431\u0443\u043a\u0432, \u0437\u0432\u0451\u0437\u0434\u043e\u0447\u043a\u0438 \u0438 \u043f\u0440\u043e\u0431\u0435\u043b\u044b \u043c\u0435\u0436\u0434\u0443 \u0431\u0443\u043a\u0432\u0430\u043c\u0438.
@@ -1291,6 +1328,6 @@ function checkComment(text){
 }
 // ==/FILTER==
 
-return{get RNG(){return RNG},rnd,pick,seeded,withRng,seq,same,wpick,wIdx,RU_LET,UA_LET,KZ_LET,US_LET,DE_LET,FR_LET,ES_LET,AE_LET,COUNTRY,COUNTRIES,RU_TOP,RU_PLAIN,UA_REG,KZ_REG,US_REG,US_LOOK,EU_REG,DE_CITY,AE_REG,topCodes,RU_REG,REG,RMAP,DEMAP,digitsStr,letters,RULES3,RULES4,RULES_SHORT,RULES_AE,lrun,L3,SERIES_RU,WINGED_D,NO_BONUS_D,WINGED_L,WINGED_AE,LRULES,BASE,MATS,WEARS,FONTS,wearOf,floatMult,BUILTIN_PAT,OV,setOv,getOv,patInfo,genPlate,plateKey,plateText,niceRound,comboOf,APC,appraise,rollItem,MAT_W,AE_B,TIERS,EU_K,REG_AVG,regionPrice,caseRoll,LAT,CYR,toLat,has,cleanPlate,cleanItemFields,parsePlateInput,MSK,BOX_CAP,KEY_COINS,GOLD_RATE,GAME_TOTAL,PAY_GAMES,DAILY_M,SEASON,WEEK_XP,BANK,TOTE,CLICK,FIRE,RUN_KEEP,SKINS,STICKERS,COLLECTIONS,colOf,SKIN_R,STK_R,STK_RANK,SKIN_CASE,STK_CASES,COLORS,WHEELS,KITS,TITLES,PLUS,plusTier,STATUS_N,REF_REW,REF_CAP,INV_REW,REF_LVL,refRewardFor,invRewardFor,refCapFor,SPECIAL,buildPass,PASS,QUESTS,QUEST_XP,num,fmtN,pluralW,fmt,keyN,pad8,hashStr,mskDate,mskMidnight,dayNum,weekId,weekEnd,INVIS,cleanNick,cleanText,newVeh,freeP,fresh,cleanItem,priceItem,keepPrice,PRICE_V,reprice,cleanGive,normalize,seasonOn,level,lvlPct,isPrem,worth,badges,addXp,ensureDaily,quest,questReady,claimable,dayReady,fireAlive,fireCanFix,fireFixAt,rbReady,rbPart,weekOpts,weekTick,rewardText,addPlate,addInv,grant,claimLevel,inbox,buyback,invValue,invBuyback,sellQuick,unmount,STK_MAX,skinKey,glued,stkOf,fixSid,syncSt,takeSkin,stkValue,plateLocked,skinLocked,stkLocked,rollSkin,rollSticker,skinOdds,stickerOdds,gameCaps,winFresh,gameEarned,gameLeft,gameReset,RATE,RATE_Q,scoreCap,TOTE_SKINS,toteCard,toteProbs,UP,upChance,upGoal,upSkinTargets,UP_D,UPIDX,upIndex,lowerBound,upOffers,upStake,shopOffers,ensureShop,shopEnds,GameError,fail,int,rid,needCoins,needKeys,pay,rollOne,ACTIONS,needAdm,act,OPTIMISTIC,LOOK_V,LOOK_T,V,BAD_ROOTS,BAD_GLUED,normFilter,words,hasBad,hasBad1,TLD,LINK_RES,hasLink,checkComment,DAY,WEEK,INV_CAP,BUYBACK,FEE,MAX_LIST,MIN_ASK,MAX_ASK,START_BAL,GAME_WIN,KEY_EVERY,FAV_W,FAV_MAX,RUN_TTL,STICKER_CASE,REF_PREM,INV_PREM,INV_DAYS,FREE,PREM};
+return{get RNG(){return RNG},rnd,pick,seeded,withRng,seq,same,wpick,wIdx,RU_LET,UA_LET,KZ_LET,US_LET,DE_LET,FR_LET,ES_LET,AE_LET,COUNTRY,COUNTRIES,RU_TOP,RU_PLAIN,UA_REG,KZ_REG,US_REG,US_LOOK,EU_REG,DE_CITY,AE_REG,topCodes,RU_REG,REG,RMAP,DEMAP,digitsStr,letters,RULES3,RULES4,RULES_SHORT,RULES_AE,lrun,L3,SERIES_RU,WINGED_D,NO_BONUS_D,WINGED_L,WINGED_AE,LRULES,BASE,MATS,WEARS,FONTS,wearOf,floatMult,BUILTIN_PAT,OV,setOv,getOv,patInfo,genPlate,plateKey,plateText,niceRound,comboOf,APC,appraise,rollItem,MAT_W,AE_B,TIERS,EU_K,REG_AVG,regionPrice,caseRoll,LAT,CYR,toLat,has,cleanPlate,cleanItemFields,parsePlateInput,MSK,BOX_CAP,KEY_COINS,GOLD_RATE,GAME_TOTAL,PAY_GAMES,DAILY_M,SEASON,WEEK_XP,BANK,TOTE,CLICK,FIRE,RUN_KEEP,SKINS,STICKERS,COLLECTIONS,colOf,SKIN_R,STK_R,STK_RANK,SKIN_CASE,STK_CASES,COLORS,WHEELS,KITS,TITLES,PLUS,plusTier,STATUS_N,REF_REW,REF_CAP,INV_REW,REF_LVL,refRewardFor,invRewardFor,refCapFor,refCoinsFor,refBlatFor,invCoinsFor,invBlatFor,SPECIAL,buildPass,PASS,QUESTS,QUEST_XP,num,fmtN,pluralW,fmt,keyN,pad8,hashStr,mskDate,mskMidnight,dayNum,weekId,weekEnd,INVIS,cleanNick,cleanText,newVeh,freeP,fresh,cleanItem,priceItem,keepPrice,PRICE_V,reprice,cleanGive,normalize,seasonOn,level,lvlPct,isPrem,worth,badges,addXp,ensureDaily,quest,questReady,claimable,dayReady,fireAlive,fireCanFix,fireFixAt,rbReady,rbPart,weekOpts,weekTick,rewardText,addPlate,addInv,grant,claimLevel,inbox,buyback,invValue,invBuyback,sellQuick,unmount,STK_MAX,skinKey,glued,stkOf,fixSid,syncSt,takeSkin,stkValue,plateLocked,skinLocked,stkLocked,rollSkin,rollSticker,skinOdds,stickerOdds,gameCaps,winFresh,gameEarned,gameLeft,gameReset,RATE,RATE_Q,scoreCap,TOTE_SKINS,toteCard,toteProbs,UP,upChance,upGoal,upSkinTargets,UP_D,UPIDX,upIndex,lowerBound,upOffers,upStake,shopOffers,ensureShop,shopEnds,GameError,fail,int,rid,needCoins,needKeys,pay,rollOne,BLAT_STYLES,BLAT_SETS,ownLook,hasLook,activeLooks,hasBlatPlate,BLAT_PACKS,marketFunds,spendBlat,ACTIONS,needAdm,act,OPTIMISTIC,LOOK_V,LOOK_T,V,BAD_ROOTS,BAD_GLUED,normFilter,words,hasBad,hasBad1,TLD,LINK_RES,hasLink,checkComment,DAY,WEEK,INV_CAP,BUYBACK,FEE,MAX_LIST,MIN_ASK,MAX_ASK,START_BAL,GAME_WIN,KEY_EVERY,FAV_W,FAV_MAX,RUN_TTL,STICKER_CASE,REF_PREM,INV_PREM,INV_DAYS,FREE,PREM};
 })();
 })(typeof window!=='undefined'?window:globalThis);

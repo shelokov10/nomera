@@ -49,6 +49,7 @@ const Draw=(()=>{
     c.save();c.translate(x,y);c.scale(s/20,s/20);
     c.lineJoin='round';
     switch(k){
+      case'founder':{const foil=c.createLinearGradient(-9,-8,9,8);['#80edff','#efe8ff','#d597fc','#ffd787','#71dcff'].forEach((color,i)=>foil.addColorStop(i/4,color));c.fillStyle=foil;poly(c,[[-9,-6],[0,-10],[9,-6],[8,4],[0,10],[-8,4]]);c.fill();c.strokeStyle='#fff';c.lineWidth=.8;c.stroke();c.fillStyle='#243146';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('I',0,4);break}
       case'bolt':c.fillStyle='#ffd60a';poly(c,[[2,-10],[-6,1],[0,1],[-3,10],[7,-2],[1,-2],[5,-10]]);c.fill();c.strokeStyle='#8a6a00';c.lineWidth=1;c.stroke();break;
       case'flame':{const g=c.createLinearGradient(0,10,0,-10);g.addColorStop(0,'#ff3b30');g.addColorStop(.6,'#ff9f0a');g.addColorStop(1,'#ffd60a');c.fillStyle=g;c.beginPath();c.moveTo(0,10);c.bezierCurveTo(-9,8,-8,-2,-2,-10);c.bezierCurveTo(-1,-4,4,-6,3,-10);c.bezierCurveTo(10,-2,9,8,0,10);c.fill();break}
       case'star':c.fillStyle='#ffd60a';c.beginPath();for(let i=0;i<10;i++){const r=i%2?4.2:10,a=-Math.PI/2+i*Math.PI/5;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.closePath();c.fill();c.strokeStyle='#9a7a00';c.lineWidth=1;c.stroke();break;
