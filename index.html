@@ -534,8 +534,8 @@ i.coin::after{content:"";position:absolute;inset:26%;border-radius:50%;box-shado
 .mk-tools .inp{height:42px}
 .mk-tools .btn{flex:none;height:42px;padding:0 14px}
 .seg button .chev{width:14px;height:14px;transform:rotate(90deg);margin-right:4px;vertical-align:-2px}
-.lots{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 var(--g)}
-.lot{background:var(--card);border-radius:16px;padding:10px 10px 12px;display:grid;gap:4px;text-align:left;position:relative;overflow:hidden;transition:transform .12s}
+.lots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:0 var(--g)}
+.lot{min-width:0;background:var(--card);border-radius:16px;padding:10px 10px 12px;display:grid;gap:4px;text-align:left;position:relative;overflow:hidden;transition:transform .12s}
 .lot:active{transform:scale(.97)}
 .lot .lv-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--mc,#8e8e93)}
 .lot .lv-vis{height:70px;display:grid;place-items:center;border-radius:12px;background:var(--card2);margin-bottom:4px;padding:0 8px}
@@ -1079,6 +1079,22 @@ html:not(.md) #tabs .drop-mag.bend{filter:url(#lg-tab-lens)}
 .inp,.rowf>*,.card>*{min-width:0;max-width:100%}
 [data-act="openKey"],button[data-m="key"]{display:none!important}
 .bl-nick{color:#bb86fc!important}.prof.bl-profile{background:linear-gradient(135deg,var(--card),rgba(175,132,220,.26),var(--card));border-radius:22px;margin:6px var(--g) 0;padding:16px}.bl-frame{border:3px ridge #adbac8;border-radius:8px;padding:2px}.bl-garage{background:linear-gradient(155deg,#1b3246,#395568,#2b2048)!important}.bl-effect canvas{filter:drop-shadow(0 4px 10px rgba(59,205,222,.72))}
+/* ================= 2.6.5: \43a \430 \440 \442 \43e \447 \43a \438  \440 \44b \43d \43a \430 , \436 \438 \432 \44b \435  \433 \440 \430 \444 \438 \43a \438 , Economy 2.0 \438  \ab \41d \43e \43c \435 \440  \441 \435 \431 \435 \bb  ================= */
+.lv-cnt{position:absolute;right:6px;top:6px;height:20px;padding:0 7px;border-radius:999px;background:rgba(0,0,0,.64);color:#fff;font:700 11px/20px var(--f-ui);pointer-events:none}
+.deal{display:inline-block;width:fit-content;max-width:100%;font:700 11px/1.2 var(--f-ui);color:#fff;background:var(--green);border-radius:7px;padding:2px 6px;white-space:normal}
+.pill.sm{height:28px;padding:0 11px;font-size:13px}
+.mk-fbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.mk-offer{align-items:center}
+.chart-box{touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.ch-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font:600 14px/1.25 var(--f-ui);margin-bottom:6px}
+.ch-lbl{color:var(--text2);font-size:13px}
+.ch-val{font-weight:700;font-size:14px;margin-left:auto;text-align:right}
+.ch-svg{width:100%;height:132px;display:block}
+.ch-leg,.ch-foot,.ch-cap{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.35}
+.ap-hint{font-size:13px;line-height:1.38;color:var(--text2);background:var(--fill3);border-radius:12px;padding:9px 12px}
+.ap-err{font:500 13.5px/1.35 var(--f-ui);color:var(--red);background:rgba(255,69,58,.14);border-radius:12px;padding:9px 12px}
+.ap-prev{font-size:14px;background:var(--fill3);border-radius:14px;padding:12px}
+@media (max-width:390px){.group .li{padding:8px 14px;min-height:48px}.group .li .lt{font-size:15px}.group .li .lv{font-size:14px;white-space:normal}}
 </style>
 </head>
 <body>
@@ -1103,10 +1119,10 @@ html:not(.md) #tabs .drop-mag.bend{filter:url(#lg-tab-lens)}
 <div id="sheets"></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="game"></div>
-<script src="config.js?v=264b11272143" charset="utf-8"></script>
-<script src="logic.js?v=264b11272143" charset="utf-8"></script>
-<script src="draw.js?v=264b11272143" charset="utf-8"></script>
-<script src="games.js?v=264b11272143" charset="utf-8"></script>
-<script src="app.js?v=264b11272143" charset="utf-8"></script>
+<script src="config.js?v=265b11281928" charset="utf-8"></script>
+<script src="logic.js?v=265b11281928" charset="utf-8"></script>
+<script src="draw.js?v=265b11281928" charset="utf-8"></script>
+<script src="games.js?v=265b11281928" charset="utf-8"></script>
+<script src="app.js?v=265b11281928" charset="utf-8"></script>
 </body>
 </html>

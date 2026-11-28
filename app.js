@@ -1,4 +1,4 @@
-/* Vybivanie nomerov 2.6.4 */
+/* Vybivanie nomerov 2.6.5 */
 (function(){
 "use strict";
 /* ================= \u043e\u0441\u043d\u043e\u0432\u0430: \u0443\u0442\u0438\u043b\u0438\u0442\u044b, \u0438\u043a\u043e\u043d\u043a\u0438, \u0445\u0440\u0430\u043d\u0438\u043b\u0438\u0449\u0435, \u043e\u0442\u043a\u043b\u0438\u043a ================= */
@@ -350,6 +350,7 @@ function inspect(it,opt){
     '<dt>\u0428\u0440\u0438\u0444\u0442</dt><dd>'+a.font.n+' <span class="muted">'+mult(a.font.m)+'</span></dd>'+
     '<dt>\u041f\u0430\u0442\u0442\u0435\u0440\u043d</dt><dd>#'+(it.pt|0)+(a.pat.rare?' \u00ab'+esc(a.pat.n)+'\u00bb <span class="muted">'+mult(a.pat.m)+'</span>':'')+'</dd>'+
     '<dt>\u0421\u043e\u0447\u0435\u0442\u0430\u043d\u0438\u0435</dt><dd class="num">'+fmt(a.combo)+'</dd></dl></div>'+
+    (opt.extra||'')+
     (opt.actions?'<div class="foot">'+opt.actions+'</div>':'');
   const sh=Sheet.open({title:opt.title||plateText(it.pl),body:html,cls:'insp'});
   tiltOn(sh.querySelector('#insp'),sh.querySelector('#tilt'));
@@ -380,7 +381,7 @@ function tiltOn(zone,el){
 
 /* ================= \u0441\u0432\u044f\u0437\u044c \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c: \u043f\u043e\u0432\u0442\u043e\u0440\u044b, \u043e\u0447\u0435\u0440\u0435\u0434\u044c \u0431\u0435\u0437 \u0441\u0432\u044f\u0437\u0438, \u0436\u0438\u0432\u044b\u0435 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f ================= */
 let S=L.fresh();S.welcome='';
-const Net={status:'loading',me:{uid:null,num:0,role:'',banned:false,tg:false,h:'',ava:false,elev:false,mute:{}},open:[],orders:[],top:[],feed:[],
+const Net={status:'loading',me:{uid:null,num:0,role:'',banned:false,tg:false,h:'',ava:false,elev:false,mute:{}},open:[],groups:[],myLots:[],lotMap:new Map(),orders:[],top:[],feed:[],
   cfg:{news:'',ov:{},prices:{p:[55,166,328,661],prem:277,s:[99,299,799]},mult:{c:1,k:1},promos:[],bot:'',app:'play',rate:1.8,packs:{c:[100000,350000,800000,1800000],k:[200,700,1600,3600]},sets:[]},online:0,sb:null,ch:null,err:'',ver:0};
 const CFG=Object.assign({},window.NOMERA_CONFIG||{});
 CFG.supabaseUrl=String(CFG.supabaseUrl||'').trim().replace(/\/(rest|functions|auth)\/v1.*$/,'').replace(/\/+$/,'');
@@ -571,17 +572,57 @@ function sbClient(){
 }
 const CM_COLS='id,num,wall,author,nick,text,t,parent,reply_to,reply_uid,adm';
 const fixC=x=>Object.assign(x,{t:Number(x.t),num:Number(x.num)||0});
+const fixLot=l=>Object.assign(l,{t:Number(l.t),ask:Number(l.ask),price:Number(l.price),snum:Number(l.snum)||0});
+const fixGroup=g=>({kind:g.kind,key:g.key,cnt:Number(g.cnt)||0,min_ask:Number(g.min_ask)||0,max_t:Number(g.max_t)||0,price:Number(g.price)||0});
+function rememberLots(arr){
+  if(Net.lotMap.size>2500)Net.lotMap.clear();
+  for(const l of arr||[])if(l&&l.id)Net.lotMap.set(l.id,l);
+}
+function findLot(id){return Net.open.find(x=>x.id===id)||Net.myLots.find(x=>x.id===id)||Net.lotMap.get(id)||null}
+function dropLotLocal(id){Net.open=Net.open.filter(x=>x.id!==id);Net.myLots=Net.myLots.filter(x=>x.id!==id);Net.lotMap.delete(id)}
+function deriveGroups(list){
+  const m=new Map();
+  for(const l of list||[]){
+    if(l.cur!=='blat'||(l.kind!=='skin'&&l.kind!=='sticker'))continue;
+    const k=l.kind+'|'+l.key,g=m.get(k);
+    if(!g)m.set(k,{kind:l.kind,key:l.key,cnt:1,min_ask:Number(l.ask),max_t:Number(l.t),price:Number(l.price)});
+    else{g.cnt++;if(Number(l.ask)<g.min_ask)g.min_ask=Number(l.ask);if(Number(l.t)>g.max_t)g.max_t=Number(l.t);if(Number(l.price)<g.price)g.price=Number(l.price)}
+  }
+  return[...m.values()];
+}
 async function loadPub(what){
   const sb=sbClient();
   try{
-    if(!sb){const j=await call('pub');Net.open=j.open||[];Net.orders=j.orders||[];Net.top=j.top||[];Net.feed=j.feed||[];setCfg(j.cfg);renderPub();return}
+    if(!sb){
+      const jobs=[call('pub')];
+      if(Net.me&&Net.me.uid&&(!what||what==='market'))jobs.push(call('myLots',{}).catch(()=>null));
+      const [j,my]=await Promise.all(jobs);
+      Net.open=(j.open||[]).map(fixLot);rememberLots(Net.open);
+      Net.groups=Array.isArray(j.groups)?j.groups.map(fixGroup):deriveGroups(Net.open);
+      if(my&&my.r&&Array.isArray(my.r.list)){Net.myLots=my.r.list.map(fixLot);rememberLots(Net.myLots)}
+      Net.orders=j.orders||[];Net.top=j.top||[];Net.feed=j.feed||[];setCfg(j.cfg);renderPub();return;
+    }
     const need=w=>!what||what===w;const jobs=[];
-    if(need('market'))jobs.push(sb.from('listings').select('*').order('t',{ascending:false}).limit(500).then(r=>{if(!r.error)Net.open=(r.data||[]).map(l=>Object.assign(l,{t:Number(l.t),ask:Number(l.ask),price:Number(l.price),snum:Number(l.snum)||0}))}));
+    if(need('market')){
+      jobs.push(sb.from('listings').select('*').eq('cur','blat').eq('kind','plate').order('t',{ascending:false}).limit(500).then(r=>{if(!r.error){Net.open=(r.data||[]).map(fixLot);rememberLots(Net.open)}}));
+      jobs.push(sb.from('market_groups').select('*').then(async r=>{
+        if(!r.error){Net.groups=(r.data||[]).map(fixGroup);return}
+        const fb=await sb.from('listings').select('*').eq('cur','blat').in('kind',['skin','sticker']).order('t',{ascending:false}).limit(1000);
+        if(!fb.error)Net.groups=deriveGroups(fb.data||[]);
+      }));
+      if(Net.me&&Net.me.uid)jobs.push(sb.from('listings').select('*').eq('cur','blat').eq('seller',Net.me.uid).order('t',{ascending:false}).limit(500).then(r=>{if(!r.error){Net.myLots=(r.data||[]).map(fixLot);rememberLots(Net.myLots)}}));
+    }
     if(need('orders'))jobs.push(sb.from('orders').select('*').order('price',{ascending:false}).limit(400).then(r=>{if(!r.error)Net.orders=(r.data||[]).map(o=>Object.assign(o,{price:Number(o.price)}))}));
     if(need('top'))jobs.push(sb.from('top_xp').select('*').then(r=>{if(!r.error)Net.top=r.data||[]}));
     if(need('kv'))jobs.push(sb.from('kv').select('key,val').in('key',['feed','cfg']).then(r=>{if(r.error)return;for(const x of r.data||[]){if(x.key==='feed')Net.feed=(x.val&&x.val.items)||[];if(x.key==='cfg')setCfg(x.val)}}));
     await Promise.all(jobs);renderPub();
   }catch(e){}
+}
+async function lotsOfGroup(kind,key){
+  const sb=sbClient();
+  if(!sb){const j=await call('pub.lots',{kind,key});const l=(j.list||[]).map(fixLot);rememberLots(l);return l}
+  const r=await sb.from('listings').select('*').eq('cur','blat').eq('kind',kind).eq('key',key).order('ask',{ascending:true}).order('t',{ascending:true}).limit(200);
+  const l=(r.data||[]).map(fixLot);rememberLots(l);return l;
 }
 async function pubProfile(uid){
   const sb=sbClient();
@@ -617,7 +658,9 @@ async function avatarOf(uid){
 async function salesOf(key){
   const sb=sbClient();
   if(!sb){const j=await call('pub.sales',{key});return j.list||[]}
-  const r=await sb.from('sales').select('price,t').eq('cur','blat').eq('key',key).gte('t',now()-30*864e5).order('t',{ascending:false}).limit(300);
+  const since=now()-30*864e5;
+  let r=await sb.from('public_sales').select('price,t').eq('key',key).gte('t',since).order('t',{ascending:false}).limit(500);
+  if(r.error)r=await sb.from('sales').select('price,t').eq('cur','blat').eq('key',key).gte('t',since).order('t',{ascending:false}).limit(500);
   return(r.data||[]).map(x=>({price:Number(x.price),t:Number(x.t)}));
 }
 const later={};
@@ -1993,24 +2036,151 @@ function mkBoundsOf(kind,x,base){
   const rare=kind==='plate'&&(x.m>=3||/^[0-9]{1,2}$/.test(x.pl.d));
   return[Math.max(1,Math.ceil(base*g.low)),Math.max(1,Math.floor(base*(rare?g.rare:g.high)))];
 }
+const dealPctOf=(ask,val)=>val>0?Math.round((1-ask/val)*100):0;
+const dealBadge=(ask,val)=>{const d=dealPctOf(ask,val);return d>=5?'<span class="deal">\u043d\u0430 '+d+'% \u0434\u0435\u0448\u0435\u0432\u043b\u0435 \u043e\u0446\u0435\u043d\u043a\u0438</span>':''};
+
+/* ---------- \u0436\u0438\u0432\u044b\u0435 SVG-\u0433\u0440\u0430\u0444\u0438\u043a\u0438 \u0441 \u043e\u0441\u044f\u043c\u0438, \u043f\u043e\u0434\u043f\u0438\u0441\u044f\u043c\u0438 \u0438 \u0432\u0435\u0434\u0435\u043d\u0438\u0435\u043c \u043f\u0430\u043b\u044c\u0446\u0435\u043c ---------- */
+const chartReg=new Map();let chartSeq=0;
+const MON_SH=['\u044f\u043d\u0432','\u0444\u0435\u0432','\u043c\u0430\u0440','\u0430\u043f\u0440','\u043c\u0430\u044f','\u0438\u044e\u043d','\u0438\u044e\u043b','\u0430\u0432\u0433','\u0441\u0435\u043d','\u043e\u043a\u0442','\u043d\u043e\u044f','\u0434\u0435\u043a'];
+function fmtDayShort(iso){
+  if(!iso||iso.length<10)return iso||'';
+  return(+iso.slice(8,10))+' '+MON_SH[Math.max(0,Math.min(11,(+iso.slice(5,7))-1))];
+}
+function fmtHourShort(hr){
+  if(!hr||hr.length<13)return hr||'';
+  return hr.slice(11,13)+':00';
+}
+function fmtHourFull(hr){
+  if(!hr||hr.length<13)return hr||'';
+  return fmtDayShort(hr.slice(0,10))+', '+hr.slice(11,13)+':00 \u041c\u0421\u041a';
+}
+function lineChartHTML(cfg){
+  const pts=cfg.pts||[];if(!pts.length)return'';
+  const cid='ch'+(++chartSeq);if(chartReg.size>80)chartReg.clear();
+  const X0=54,X1=312,PW=X1-X0,Y0=10,Y1=104,PH=Y1-Y0,N=pts.length;
+  const ys=pts.map(p=>p.y),has2=!!cfg.c2,y2s=has2?pts.map(p=>p.y2||0):[];
+  let yMin=0,yMax=1;
+  if(has2){
+    yMin=0;yMax=Math.max(1,Math.ceil(Math.max(...ys,...y2s)*1.1));
+  }else{
+    const mn=Math.min(...ys),mx=Math.max(...ys);
+    if(mn===mx){yMin=Math.max(0,Math.floor(mn*.8));yMax=Math.max(yMin+2,Math.ceil(mx*1.2))}
+    else{const pad=(mx-mn)*.12;yMin=Math.max(0,Math.floor(mn-pad));yMax=Math.max(yMin+2,Math.ceil(mx+pad))}
+  }
+  const px=i=>N===1?X0+PW/2:X0+(i/(N-1))*PW;
+  const py=v=>Y1-((v-yMin)/Math.max(1,yMax-yMin))*PH;
+  const coords1=pts.map((p,i)=>[px(i),py(p.y)]);
+  const coords2=has2?pts.map((p,i)=>[px(i),py(p.y2||0)]):null;
+  const pathOf=cs=>cs.length===1?'M'+(X0).toFixed(1)+' '+cs[0][1].toFixed(1)+' L'+(X1).toFixed(1)+' '+cs[0][1].toFixed(1):cs.map((c,i)=>(i?'L':'M')+c[0].toFixed(1)+' '+c[1].toFixed(1)).join(' ');
+  const p1=pathOf(coords1),p2=coords2?pathOf(coords2):'';
+  const area1=coords1.length===1?'M'+X0+' '+coords1[0][1].toFixed(1)+' L'+X1+' '+coords1[0][1].toFixed(1)+' L'+X1+' '+Y1+' L'+X0+' '+Y1+'Z':p1+' L'+coords1[N-1][0].toFixed(1)+' '+Y1+' L'+coords1[0][0].toFixed(1)+' '+Y1+'Z';
+  const yf=cfg.yFmt||shortN;
+  const yTicks=[[Y0,yMax],[(Y0+Y1)/2,Math.round((yMax+yMin)/2)],[Y1,yMin]];
+  const tIdx=N===1?[0]:N<=4?pts.map((_,i)=>i):[0,Math.round((N-1)/3),Math.round((N-1)*2/3),N-1];
+  const uniqT=[...new Set(tIdx)];
+  chartReg.set(cid,{pts,coords1,coords2,X0,X1,PW,N,defL:cfg.defL,defR:cfg.defR});
+  return'<div class="chart-box noswipe" data-cid="'+cid+'">'+
+    '<div class="ch-head"><span class="ch-lbl">'+cfg.defL+'</span><span class="ch-val num">'+cfg.defR+'</span></div>'+
+    '<svg class="ch-svg" viewBox="0 0 320 130" role="img" aria-label="'+esc(cfg.aria||'\u0413\u0440\u0430\u0444\u0438\u043a')+'">'+
+      yTicks.map(([yy,vv])=>'<line x1="'+X0+'" y1="'+yy.toFixed(1)+'" x2="'+X1+'" y2="'+yy.toFixed(1)+'" stroke="var(--sep)" stroke-width=".7" stroke-dasharray="'+(yy===Y1?'none':'3 3')+'"/><text x="'+(X0-6)+'" y="'+(yy+3.5).toFixed(1)+'" font-size="9.5" fill="var(--text2)" text-anchor="end">'+esc(yf(vv))+'</text>').join('')+
+      uniqT.map((idx,k)=>{const xx=px(idx),anc=N>1&&(k===0?'start':k===uniqT.length-1?'end':'middle');return'<text x="'+xx.toFixed(1)+'" y="122" font-size="9.5" fill="var(--text2)" text-anchor="'+(anc||'middle')+'">'+esc(pts[idx].xLabel)+'</text>'}).join('')+
+      (cfg.fill1?'<path d="'+area1+'" fill="'+cfg.fill1+'"/>':'')+
+      '<path d="'+p1+'" fill="none" stroke="'+(cfg.c1||'var(--blue)')+'" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>'+
+      (has2?'<path d="'+p2+'" fill="none" stroke="'+cfg.c2+'" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>':'')+
+      (N<=12?coords1.map(c=>'<circle cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" r="2.4" fill="'+(cfg.c1||'var(--blue)')+'"/>').join('')+(coords2?coords2.map(c=>'<circle cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" r="2.2" fill="'+cfg.c2+'"/>').join(''):''):'')+
+      '<line class="ch-cur hidden" x1="'+X0+'" y1="'+Y0+'" x2="'+X0+'" y2="'+Y1+'" stroke="var(--text2)" stroke-width="1" stroke-dasharray="2 2"/>'+
+      '<circle class="ch-d1 hidden" cx="'+X0+'" cy="'+Y0+'" r="4.3" fill="'+(cfg.c1||'var(--blue)')+'" stroke="var(--card)" stroke-width="1.8"/>'+
+      (has2?'<circle class="ch-d2 hidden" cx="'+X0+'" cy="'+Y0+'" r="4.3" fill="'+cfg.c2+'" stroke="var(--card)" stroke-width="1.8"/>':'')+
+    '</svg>'+
+    (cfg.legend?'<div class="ch-leg">'+cfg.legend+'</div>':'')+
+    (cfg.foot?'<div class="ch-foot">'+cfg.foot+'</div>':'')+
+  '</div>';
+}
+function bindCharts(root){
+  qsa('.chart-box[data-cid]',root||document).forEach(box=>{
+    if(box.dataset.bound)return;box.dataset.bound='1';
+    const d=chartReg.get(box.dataset.cid);if(!d)return;
+    const svg=box.querySelector('.ch-svg'),lbl=box.querySelector('.ch-lbl'),valEl=box.querySelector('.ch-val');
+    const cur=box.querySelector('.ch-cur'),d1=box.querySelector('.ch-d1'),d2=box.querySelector('.ch-d2');
+    let last=-1,active=false;
+    const showAt=clientX=>{
+      const r=svg.getBoundingClientRect();if(!(r.width>0))return;
+      const rx=((clientX-r.left)/r.width)*320;
+      const idx=d.N===1?0:Math.max(0,Math.min(d.N-1,Math.round(((rx-d.X0)/d.PW)*(d.N-1))));
+      const pt=d.pts[idx],c1=d.coords1[idx],c2=d.coords2&&d.coords2[idx];
+      lbl.textContent=pt.tipL;valEl.innerHTML=pt.tipR;
+      cur.setAttribute('x1',c1[0].toFixed(1));cur.setAttribute('x2',c1[0].toFixed(1));cur.classList.remove('hidden');
+      d1.setAttribute('cx',c1[0].toFixed(1));d1.setAttribute('cy',c1[1].toFixed(1));d1.classList.remove('hidden');
+      if(d2&&c2){d2.setAttribute('cx',c2[0].toFixed(1));d2.setAttribute('cy',c2[1].toFixed(1));d2.classList.remove('hidden')}
+      if(idx!==last){if(last!==-1)Haptic.tick();last=idx}
+    };
+    box.addEventListener('pointerdown',e=>{active=true;showAt(e.clientX);try{box.setPointerCapture(e.pointerId)}catch(_){}});
+    box.addEventListener('pointermove',e=>{if(active||e.pointerType==='mouse')showAt(e.clientX)});
+    ['pointerup','pointercancel'].forEach(ev=>box.addEventListener(ev,()=>{active=false}));
+    box.addEventListener('touchstart',e=>{if(e.touches&&e.touches[0]){active=true;showAt(e.touches[0].clientX)}},{passive:true});
+    box.addEventListener('touchmove',e=>{if(e.touches&&e.touches[0])showAt(e.touches[0].clientX)},{passive:true});
+    box.addEventListener('touchend',()=>{active=false},{passive:true});
+  });
+}
+function chartHTML(sales,base){
+  const cap='<div class="ch-cap">\u0426\u0435\u043d\u0443 \u0437\u0430\u0434\u0430\u044e\u0442 \u043f\u0440\u043e\u0434\u0430\u0432\u0446\u044b, \u0433\u0440\u0430\u0444\u0438\u043a \u2014 \u043c\u0435\u0434\u0438\u0430\u043d\u0430 \u0441\u0434\u0435\u043b\u043e\u043a \u0437\u0430 \u0434\u0435\u043d\u044c</div>';
+  if(!sales||!sales.length)return'<div class="muted" style="font-size:14px">\u041f\u0440\u043e\u0434\u0430\u0436 \u0437\u0430 30 \u0434\u043d\u0435\u0439 \u043f\u043e\u043a\u0430 \u043d\u0435 \u0431\u044b\u043b\u043e. \u041e\u0440\u0438\u0435\u043d\u0442\u0438\u0440 \u043e\u0446\u0435\u043d\u043a\u0438: '+blatText(base)+'</div>'+cap;
+  const byDay={};
+  sales.forEach(s=>{const d=L.mskDate(s.t);(byDay[d]=byDay[d]||[]).push(Number(s.price)||0)});
+  const keys=Object.keys(byDay).sort();
+  const pts=keys.map(d=>{
+    const arr=byDay[d],m=L.median(arr),cnt=arr.length;
+    return{
+      xLabel:fmtDayShort(d),
+      y:m,
+      cnt,
+      tipL:fmtDayShort(d),
+      tipR:blatText(m)+' \u00b7 '+cnt+' '+plural(cnt,'\u043f\u0440\u043e\u0434\u0430\u0436\u0430','\u043f\u0440\u043e\u0434\u0430\u0436\u0438','\u043f\u0440\u043e\u0434\u0430\u0436')
+    };
+  });
+  const med14=L.median(sales.filter(s=>s.t>now()-14*864e5).map(s=>s.price))||L.median(sales.map(s=>s.price));
+  return lineChartHTML({
+    pts,
+    defL:'\u041c\u0435\u0434\u0438\u0430\u043d\u0430 14 \u0434\u043d\u0435\u0439',
+    defR:med14?blatText(med14):'\u2014',
+    c1:'var(--blue)',
+    fill1:'rgba(10,132,255,.15)',
+    yFmt:v=>shortN(v),
+    aria:'\u0413\u0440\u0430\u0444\u0438\u043a \u043c\u0435\u0434\u0438\u0430\u043d\u043d\u043e\u0439 \u0446\u0435\u043d\u044b \u0441\u0434\u0435\u043b\u043e\u043a \u0437\u0430 \u0434\u0435\u043d\u044c',
+    foot:'<span>'+sales.length+' '+plural(sales.length,'\u0441\u0434\u0435\u043b\u043a\u0430','\u0441\u0434\u0435\u043b\u043a\u0438','\u0441\u0434\u0435\u043b\u043e\u043a')+' \u0437\u0430 30 \u0434\u043d\u0435\u0439 \u00b7 \u0432\u0435\u0434\u0438\u0442\u0435 \u043f\u0430\u043b\u044c\u0446\u0435\u043c \u043f\u043e \u0433\u0440\u0430\u0444\u0438\u043a\u0443</span>'+cap
+  });
+}
+
 /* ================= \u0440\u044b\u043d\u043e\u043a \u0432 \u0441\u0442\u0438\u043b\u0435 Standoff 2: \u0420\u044b\u043d\u043e\u043a \u00b7 \u041c\u043e\u0438 \u0437\u0430\u043f\u0440\u043e\u0441\u044b \u00b7 \u0418\u0441\u0442\u043e\u0440\u0438\u044f ================= */
-let mk={tab:'market',kind:'all',c:'all',m:-1,w:4,sort:'new',q:'',mine:'sell',hist:'sold',col:'all'};
+let mk={tab:'market',kind:'all',c:'all',m:-1,w:4,pMin:0,pMax:0,sort:'new',q:'',mine:'sell',hist:'sold',col:'all'};
 const MK_SORT=[['new','\u041d\u043e\u0432\u044b\u0435'],['cheap','\u0414\u0435\u0448\u0435\u0432\u043b\u0435'],['exp','\u0414\u043e\u0440\u043e\u0436\u0435'],['deal','\u0412\u044b\u0433\u043e\u0434\u043d\u0435\u0435 \u043e\u0446\u0435\u043d\u043a\u0438'],['float','\u041c\u0435\u043d\u044c\u0448\u0435 \u0438\u0437\u043d\u043e\u0441']];
 let histCache={t:0,list:null};
+function myOpenLots(){
+  if(Net.myLots&&Net.myLots.length)return Net.myLots.filter(l=>l.seller===Net.me.uid);
+  return Net.open.filter(l=>l.seller===Net.me.uid);
+}
 function renderMarketIn(root){
   if(!root)return;
-  const myL=Net.open.filter(l=>l.seller===Net.me.uid).length,myO=Net.orders.filter(o=>o.uid===Net.me.uid).length;
+  const myL=myOpenLots().length,myO=Net.orders.filter(o=>o.uid===Net.me.uid).length;
   const tabs=[['market','\u0420\u044b\u043d\u043e\u043a'],['mine','\u041c\u043e\u0438 \u0437\u0430\u043f\u0440\u043e\u0441\u044b'+(myL+myO?' \u00b7 '+(myL+myO):'')],['hist','\u0418\u0441\u0442\u043e\u0440\u0438\u044f']];
   let body='';
   if(mk.tab==='market')body=mkList();else if(mk.tab==='mine')body=mkMine();else body=mkHist();
   root.innerHTML='<div class="subtabs pad">'+tabs.map(t=>'<button class="'+(mk.tab===t[0]?'on':'')+'" data-act="mkTab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div><p class="note">\u0420\u044b\u043d\u043e\u043a \u043f\u0435\u0440\u0435\u0448\u0451\u043b \u043d\u0430 \u0431\u043b\u0430\u0442. \u041f\u0440\u043e\u0434\u0430\u0436\u0430 \u0431\u043b\u0430\u0442\u0430 \u0438 \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u043e\u0432 \u0437\u0430 \u0440\u0443\u0431\u043b\u0438 \u0437\u0430\u043f\u0440\u0435\u0449\u0435\u043d\u0430. \u0421\u043f\u043e\u0440\u044b \u0432\u043d\u0435 \u0438\u0433\u0440\u044b \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044f \u043d\u0435 \u0440\u0435\u0448\u0430\u0435\u0442.</p>'+body;
-  hydrateSkins(root);hydrateAvas(root);
+  hydrateSkins(root);hydrateAvas(root);bindCharts(root);
   if(mk.tab==='hist'&&(!histCache.list||now()-histCache.t>30000))loadHist();
 }
 const rerenderMk=()=>{if(Tabs.cur==='shop'&&shopSeg==='market'&&!Page.stack.length)renderMarketIn($('sh-market'));else Page.renderTop()};
 ACT.mkTab=el=>{mk.tab=el.dataset.t;Haptic.tick();rerenderMk()};
-function mkFilters(){let n=0;if(mk.c!=='all')n++;if(mk.m>=0)n++;if(mk.w<4)n++;return n}
-// 2.5.3: \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u044f \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u0430 (\u0443 \u043d\u043e\u043c\u0435\u0440\u043e\u0432 \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u0438 \u043d\u0435\u0442)
+function mkFilters(){
+  let n=0;
+  if(mk.c!=='all')n++;
+  if(mk.m>=0)n++;
+  if(mk.w<4)n++;
+  if(mk.pMin>0||mk.pMax>0)n++;
+  if(mk.col!=='all')n++;
+  return n;
+}
+// \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u044f \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u0430 (\u0443 \u043d\u043e\u043c\u0435\u0440\u043e\u0432 \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u0438 \u043d\u0435\u0442)
 const lotCol=l=>l.kind==='plate'?'':L.colOf(l.kind,l.it.v);
 function lotVis(l,w,h){
   if(l.kind==='plate')return'<div class="lv-pl">'+plateHTML(l.it)+'</div>';
@@ -2018,96 +2188,236 @@ function lotVis(l,w,h){
   const st=Array.isArray(l.it.stk)?l.it.stk:[];
   return'<canvas data-skin="'+esc(l.it.v)+'" style="width:'+w+'px;height:'+h+'px"></canvas>'+(st.length?'<span class="lv-stk">'+st.map(v=>'<img src="'+Draw.stickerURL(v,64)+'" width="22" height="22" alt="">').join('')+'</span>':'');
 }
+function groupVis(kind,key,cnt,w,h){
+  const badge='<span class="lv-cnt num">'+fmtN(cnt)+' \u0448\u0442.</span>';
+  if(kind==='sticker')return'<img src="'+Draw.stickerURL(key,128)+'" width="'+h+'" height="'+h+'" style="object-fit:contain" alt="">'+badge;
+  return'<canvas data-skin="'+esc(key)+'" style="width:'+w+'px;height:'+h+'px"></canvas>'+badge;
+}
 function lotName(l){const ser=l.it&&l.it.meta&&l.it.meta.serial?' \u2116 '+l.it.meta.serial:'';return(l.kind==='plate'?plateText(l.it.pl):l.kind==='skin'?SKINS[l.it.v].n:STICKERS[l.it.v].n)+ser}
 function lotSub(l){
   if(l.kind==='plate'){const a=appraise(l.it);return matOf(l.it).n+' \u00b7 '+a.wear.k}
   const n=l.it.stk&&l.it.stk.length,ser=l.it.meta&&l.it.meta.serial?' \u00b7 \u2116 '+l.it.meta.serial+' \u0438\u0437 '+l.it.meta.stock:'';
   return(l.kind==='skin'?L.SKIN_R[SKINS[l.it.v].r].n+' \u0441\u043a\u0438\u043d'+(n?' + \u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0438 ('+n+')':''):L.STK_R[STICKERS[l.it.v].r].n+' \u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0430')+ser;
 }
-function lotValue(l){return appraisalBlat( l.kind==='plate'?appraise(l.it).price:(l.kind==='skin'?SKINS[l.it.v].v+(l.it.stk||[]).reduce((a,v)=>a+((STICKERS[v]||{}).v||0),0):STICKERS[l.it.v].v))}
-function mkList(){
-  let l=Net.open.slice();
-  if(mk.kind!=='all')l=l.filter(x=>x.kind===mk.kind);
-  if(mk.col!=='all')l=l.filter(x=>lotCol(x)===mk.col);
-  if(mk.kind==='plate'||mk.kind==='all'){
-    if(mk.c!=='all')l=l.filter(x=>x.kind!=='plate'||x.c===mk.c);
-    if(mk.m>=0)l=l.filter(x=>x.kind!=='plate'||x.m===mk.m);
-    if(mk.w<4)l=l.filter(x=>x.kind!=='plate'||x.f<WEARS[mk.w].max);
+function lotValue(l){return appraisalBlat(l.kind==='plate'?appraise(l.it).price:(l.kind==='skin'?SKINS[l.it.v].v+(l.it.stk||[]).reduce((a,v)=>a+((STICKERS[v]||{}).v||0),0):STICKERS[l.it.v].v))}
+
+function mkEntries(){
+  const out=[];
+  const groups=(Net.groups&&Net.groups.length)?Net.groups:deriveGroups(Net.open);
+  for(const g of groups){
+    if(!(g.cnt>0))continue;
+    const def=(g.kind==='skin'?SKINS:STICKERS)[g.key];if(!def)continue;
+    out.push({
+      isGroup:true,kind:g.kind,key:g.key,def,cnt:g.cnt,
+      ask:g.min_ask,t:g.max_t,col:L.colOf(g.kind,g.key),
+      val:appraisalBlat(def.v),f:2
+    });
   }
-  if(mk.q){const q=L.toLat(mk.q),ql=mk.q.toLowerCase();l=l.filter(x=>x.kind==='plate'?(L.toLat(plateText(x.it.pl)).includes(q)||String(x.pt)===mk.q):lotName(x).toLowerCase().includes(ql))}
-  const so={cheap:(a,b)=>a.ask-b.ask,exp:(a,b)=>b.ask-a.ask,new:(a,b)=>b.t-a.t,float:(a,b)=>(a.kind==='plate'?a.f:2)-(b.kind==='plate'?b.f:2),deal:(a,b)=>a.ask/Math.max(1,lotValue(a))-b.ask/Math.max(1,lotValue(b))}[mk.sort];l.sort(so);
+  for(const x of Net.open){
+    if(x.kind!=='plate')continue;
+    out.push({
+      isGroup:false,kind:'plate',lot:x,id:x.id,
+      ask:x.ask,t:x.t,c:x.c,m:x.m,f:x.f,pt:x.pt,col:'',
+      val:lotValue(x)
+    });
+  }
+  return out;
+}
+function mkMatchSearch(e,rawQ){
+  const qn=L.normPlateSearch(rawQ),ql=rawQ.toLowerCase();
+  const patM=/^#(\d{1,4})$/.exec(rawQ);
+  if(patM)return!e.isGroup&&String(e.pt)===patM[1];
+  if(!e.isGroup){
+    const txt=plateText(e.lot.it.pl);
+    if(qn&&L.normPlateSearch(txt).includes(qn))return true;
+    if(String(e.pt)===rawQ)return true;
+    if(COUNTRY[e.c]&&COUNTRY[e.c].n.toLowerCase().includes(ql))return true;
+    return false;
+  }
+  if(e.def.n.toLowerCase().includes(ql))return true;
+  if(qn&&L.normPlateSearch(e.def.n).includes(qn))return true;
+  if(e.def.cap&&e.def.cap.toLowerCase().includes(ql))return true;
+  return false;
+}
+function mkFilterChips(){
+  const ch=[];
+  if(mk.c!=='all')ch.push(['c','\u0421\u0442\u0440\u0430\u043d\u0430: '+CN_SHORT[mk.c]]);
+  if(mk.m>=0)ch.push(['m','\u041c\u0430\u0442\u0435\u0440\u0438\u0430\u043b: '+MATS[mk.m].n]);
+  if(mk.w<4)ch.push(['w','\u0418\u0437\u043d\u043e\u0441 \u2264 '+WEARS[mk.w].k]);
+  if(mk.pMin>0||mk.pMax>0)ch.push(['p','\u0426\u0435\u043d\u0430: '+(mk.pMin>0?fmtN(mk.pMin):'0')+'\u2013'+(mk.pMax>0?fmtN(mk.pMax):'\u221e')+' \u0431\u043b.']);
+  if(mk.col!=='all'&&L.COLLECTIONS[mk.col])ch.push(['col',L.COLLECTIONS[mk.col].n]);
+  if(!ch.length)return'';
+  return'<div class="pad mk-fbar">'+ch.map(x=>'<button class="pill sm" data-act="mkClr1" data-f="'+x[0]+'">'+esc(x[1])+' \u00d7</button>').join('')+'<button class="pill sm" data-act="mfReset" style="color:var(--red)">\u0421\u0431\u0440\u043e\u0441\u0438\u0442\u044c</button></div>';
+}
+ACT.mkClr1=el=>{
+  const f=el.dataset.f;
+  if(f==='c')mk.c='all';else if(f==='m')mk.m=-1;else if(f==='w')mk.w=4;else if(f==='p'){mk.pMin=0;mk.pMax=0}else if(f==='col')mk.col='all';
+  Haptic.tick();rerenderMk();
+};
+function mkList(){
+  let l=mkEntries();
+  if(mk.kind!=='all')l=l.filter(e=>e.kind===mk.kind);
+  if(mk.col!=='all')l=l.filter(e=>e.col===mk.col);
+  if(mk.c!=='all')l=l.filter(e=>!e.isGroup&&e.c===mk.c);
+  if(mk.m>=0)l=l.filter(e=>!e.isGroup&&e.m===mk.m);
+  if(mk.w<4)l=l.filter(e=>!e.isGroup&&e.f<WEARS[mk.w].max);
+  if(mk.pMin>0)l=l.filter(e=>e.ask>=mk.pMin);
+  if(mk.pMax>0)l=l.filter(e=>e.ask<=mk.pMax);
+  if(mk.q)l=l.filter(e=>mkMatchSearch(e,mk.q));
+  const so={
+    cheap:(a,b)=>a.ask-b.ask,
+    exp:(a,b)=>b.ask-a.ask,
+    new:(a,b)=>b.t-a.t,
+    float:(a,b)=>a.f-b.f||(a.ask-b.ask),
+    deal:(a,b)=>a.ask/Math.max(1,a.val)-b.ask/Math.max(1,b.val)
+  }[mk.sort];
+  l.sort(so);
+  // \u041f\u0440\u0438 \u00ab\u0412\u0441\u0451\u00bb \u0438 \u0441\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u043a\u0435 \u00ab\u041d\u043e\u0432\u044b\u0435\u00bb \u0434\u0435\u0440\u0436\u0438\u043c \u0432\u0438\u0442\u0440\u0438\u043d\u0443 \u0441\u0431\u0430\u043b\u0430\u043d\u0441\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u043e\u0439: \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0438 \u0441\u043a\u0438\u043d\u043e\u0432/\u043d\u0430\u043a\u043b\u0435\u0435\u043a \u0438 \u043d\u043e\u043c\u0435\u0440\u0430 \u0432\u0438\u0434\u043d\u044b \u0440\u044f\u0434\u043e\u043c, \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0432\u044b\u0442\u0435\u0441\u043d\u044f\u0435\u0442\u0441\u044f
   const nf=mkFilters();
-  return'<div class="pad mk-tools"><input class="inp" placeholder="\u041f\u043e\u0438\u0441\u043a: \u043d\u043e\u043c\u0435\u0440, \u0441\u043a\u0438\u043d, \u043f\u0430\u0442\u0442\u0435\u0440\u043d" value="'+esc(mk.q)+'" data-on="mkq"><button class="btn md'+(nf?' blue':'')+'" data-act="mkFilter">'+ic('filter')+(nf?nf:'')+'</button></div>'+
+  return'<div class="pad mk-tools"><input class="inp" placeholder="\u041f\u043e\u0438\u0441\u043a: \u0430777\u0430, 999, \u0410\u0410, \u0441\u043a\u0438\u043d, #\u043f\u0430\u0442\u0442\u0435\u0440\u043d" value="'+esc(mk.q)+'" data-on="mkq"><button class="btn md'+(nf?' blue':'')+'" data-act="mkFilter">'+ic('filter')+(nf?' '+nf:'')+'</button></div>'+
     '<div class="seg">'+[['all','\u0412\u0441\u0451'],['plate','\u041d\u043e\u043c\u0435\u0440\u0430'],['skin','\u0421\u043a\u0438\u043d\u044b'],['sticker','\u041d\u0430\u043a\u043b\u0435\u0439\u043a\u0438']].map(s=>'<button class="'+(mk.kind===s[0]?'on':'')+'" data-act="mkKind" data-k="'+s[0]+'">'+s[1]+'</button>').join('')+
       '<button data-act="mkSort" style="margin-left:auto">'+ic('chev','chev')+esc(MK_SORT.find(s=>s[0]===mk.sort)[1])+'</button></div>'+
     (mk.kind!=='plate'?'<div class="pad mk-col">'+[['all','\u0412\u0441\u0435 \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u0438']].concat(Object.keys(L.COLLECTIONS).map(k=>[k,L.COLLECTIONS[k].n])).map(c=>'<button class="pill'+(mk.col===c[0]?' on':'')+'" data-act="mkCol" data-c="'+c[0]+'">'+esc(c[1])+'</button>').join('')+'</div>':'')+
-    (l.length?'<div class="lots">'+l.slice(0,150).map(x=>{
-      const val=lotValue(x);const d=val?Math.round((x.ask/val-1)*100):0;const mine=x.seller===Net.me.uid;
-      return'<button class="lot" data-act="lot" data-id="'+esc(x.id)+'" style="'+(x.kind==='plate'?mc(x.it):'--mc:'+(x.kind==='skin'?L.SKIN_R[SKINS[x.it.v].r].c:L.STK_R[STICKERS[x.it.v].r].c))+'"><span class="lv-bar"></span><span class="lv-vis">'+lotVis(x,120,64)+'</span>'+
-        '<span class="lv-n">'+esc(lotName(x))+'</span><span class="lv-s">'+esc(lotSub(x))+'</span>'+
-        '<span class="lv-p">'+blatText(x.ask)+(d<=-5?'<span class="deal">\u2212'+Math.abs(d)+'%</span>':'')+'</span>'+
-        '<span class="lv-u">'+(mine?'\u0412\u0430\u0448 \u043b\u043e\u0442':esc(x.nick))+admBadge(x.adm?'admin':'')+'</span></button>'}).join('')+'</div>'+(l.length>150?'<p class="note">\u041f\u043e\u043a\u0430\u0437\u0430\u043d\u044b \u043f\u0435\u0440\u0432\u044b\u0435 150. \u0423\u0442\u043e\u0447\u043d\u0438\u0442\u0435 \u043f\u043e\u0438\u0441\u043a \u0438\u043b\u0438 \u0444\u0438\u043b\u044c\u0442\u0440.</p>':''):
-      '<div class="empty">\u041b\u043e\u0442\u043e\u0432 \u0441 \u0442\u0430\u043a\u0438\u043c\u0438 \u0443\u0441\u043b\u043e\u0432\u0438\u044f\u043c\u0438 \u043d\u0435\u0442<button class="pill" data-act="newOrder" data-k="'+(mk.kind==='all'?'plate':mk.kind)+'">\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0437\u0430\u043f\u0440\u043e\u0441 \u043d\u0430 \u043f\u043e\u043a\u0443\u043f\u043a\u0443</button></div>')+
-    '<p class="note">\u041f\u0440\u043e\u0434\u0430\u0442\u044c \u043c\u043e\u0436\u043d\u043e \u0438\u0437 \u0438\u043d\u0432\u0435\u043d\u0442\u0430\u0440\u044f. \u041a\u043e\u043c\u0438\u0441\u0441\u0438\u044f \u0440\u044b\u043d\u043a\u0430 '+Math.round(L.FEE*100)+'% \u043f\u043b\u0430\u0442\u0438\u0442 \u043f\u0440\u043e\u0434\u0430\u0432\u0435\u0446.</p>';
+    mkFilterChips()+
+    (l.length?'<div class="lots">'+l.slice(0,160).map(e=>{
+      if(e.isGroup){
+        const rc=e.kind==='skin'?L.SKIN_R[e.def.r].c:L.STK_R[e.def.r].c;
+        const rName=e.kind==='skin'?L.SKIN_R[e.def.r].n+' \u0441\u043a\u0438\u043d':L.STK_R[e.def.r].n+' \u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0430';
+        const db=dealBadge(e.ask,e.val);
+        return'<button class="lot" data-act="mkGroup" data-k="'+e.kind+'" data-key="'+esc(e.key)+'" style="--mc:'+rc+'"><span class="lv-bar"></span>'+
+          '<span class="lv-vis">'+groupVis(e.kind,e.key,e.cnt,120,64)+'</span>'+
+          '<span class="lv-n">'+esc(e.def.n)+'</span>'+
+          '<span class="lv-s">'+esc(rName)+' \u00b7 '+fmtN(e.cnt)+' \u0448\u0442.</span>'+
+          '<span class="lv-p num">\u043e\u0442 '+blatText(e.ask)+'</span>'+
+          (db||'<span class="lv-u">\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u2192</span>')+
+        '</button>';
+      }
+      const x=e.lot,mine=x.seller===Net.me.uid,db=dealBadge(x.ask,e.val);
+      return'<button class="lot" data-act="lot" data-id="'+esc(x.id)+'" style="'+mc(x.it)+'"><span class="lv-bar"></span>'+
+        '<span class="lv-vis">'+lotVis(x,120,64)+'</span>'+
+        '<span class="lv-n">'+esc(lotName(x))+'</span>'+
+        '<span class="lv-s">'+esc(lotSub(x))+'</span>'+
+        '<span class="lv-p num">'+blatText(x.ask)+'</span>'+
+        db+
+        '<span class="lv-u">'+(mine?'\u0412\u0430\u0448 \u043b\u043e\u0442':esc(x.nick))+admBadge(x.adm?'admin':'')+'</span>'+
+      '</button>';
+    }).join('')+'</div>'+(l.length>160?'<p class="note">\u041f\u043e\u043a\u0430\u0437\u0430\u043d\u044b \u043f\u0435\u0440\u0432\u044b\u0435 160 \u043f\u043e\u0437\u0438\u0446\u0438\u0439. \u0423\u0442\u043e\u0447\u043d\u0438\u0442\u0435 \u043f\u043e\u0438\u0441\u043a \u0438\u043b\u0438 \u0444\u0438\u043b\u044c\u0442\u0440.</p>':''):
+      '<div class="empty">\u041f\u043e\u0437\u0438\u0446\u0438\u0439 \u0441 \u0442\u0430\u043a\u0438\u043c\u0438 \u0443\u0441\u043b\u043e\u0432\u0438\u044f\u043c\u0438 \u043d\u0435\u0442'+(nf||mk.q?'<button class="pill" data-act="mfResetAll">\u0421\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0444\u0438\u043b\u044c\u0442\u0440\u044b \u0438 \u043f\u043e\u0438\u0441\u043a</button>':'')+'<button class="pill" data-act="newOrder" data-k="'+(mk.kind==='all'?'plate':mk.kind)+'">\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0437\u0430\u043f\u0440\u043e\u0441 \u043d\u0430 \u043f\u043e\u043a\u0443\u043f\u043a\u0443</button></div>')+
+    '<p class="note">\u041e\u0434\u0438\u043d\u0430\u043a\u043e\u0432\u044b\u0435 \u0441\u043a\u0438\u043d\u044b \u0438 \u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0438 \u0441\u043e\u0431\u0440\u0430\u043d\u044b \u0432 \u043e\u0431\u0449\u0438\u0435 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0438 (\u0434\u043e '+L.MAX_LIST+' \u043b\u043e\u0442\u043e\u0432 \u0443 \u0438\u0433\u0440\u043e\u043a\u0430). \u041a\u043e\u043c\u0438\u0441\u0441\u0438\u044f \u0440\u044b\u043d\u043a\u0430 '+mkFeePct()+'% \u043f\u043b\u0430\u0442\u0438\u0442 \u043f\u0440\u043e\u0434\u0430\u0432\u0435\u0446.</p>';
 }
 ACT.mkKind=el=>{mk.kind=el.dataset.k;Haptic.tick();rerenderMk()};
 ACT.mkCol=el=>{mk.col=el.dataset.c;Haptic.tick();rerenderMk()};
 ACT.mkSort=()=>Sheet.open({title:'\u0421\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u043a\u0430',body:'<div class="group">'+MK_SORT.map(s=>'<button class="li noic" data-act="mkSortSet" data-s="'+s[0]+'"><span class="lt">'+s[1]+'</span>'+(mk.sort===s[0]?'<span style="width:20px;height:20px;color:var(--accent)">'+ic('check')+'</span>':'')+'</button>').join('')+'</div>'});
 ACT.mkSortSet=el=>{mk.sort=el.dataset.s;Sheet.close();rerenderMk()};
-let mkqT=0;ON.mkq=el=>{clearTimeout(mkqT);mkqT=setTimeout(()=>{mk.q=el.value.trim();const ae=document.activeElement;const pos=ae&&ae.selectionStart;rerenderMk();const inp=qs('[data-on=mkq]');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(e){}}},350)};
+let mkqT=0;ON.mkq=el=>{clearTimeout(mkqT);mkqT=setTimeout(()=>{mk.q=el.value.trim();const ae=document.activeElement;const pos=ae&&ae.selectionStart;rerenderMk();const inp=qs('[data-on=mkq]');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(e){}}},280)};
+let mf={};
 ACT.mkFilter=()=>{
-  Sheet.open({title:'\u0424\u0438\u043b\u044c\u0442\u0440',lead:'\u0414\u043b\u044f \u043d\u043e\u043c\u0435\u0440\u043e\u0432: \u0441\u0442\u0440\u0430\u043d\u0430, \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b \u0438 \u0438\u0437\u043d\u043e\u0441.',body:
-    '<div class="field"><label>\u0421\u0442\u0440\u0430\u043d\u0430</label><select class="inp" data-on="mfC"><option value="all">\u041b\u044e\u0431\u0430\u044f</option>'+COUNTRIES.map(c=>'<option value="'+c+'"'+(mk.c===c?' selected':'')+'>'+CN_SHORT[c]+'</option>').join('')+'</select></div>'+
-    '<div class="field"><label>\u041c\u0430\u0442\u0435\u0440\u0438\u0430\u043b</label><select class="inp" data-on="mfM"><option value="-1">\u041b\u044e\u0431\u043e\u0439</option>'+MATS.map((m,i)=>'<option value="'+i+'"'+(mk.m===i?' selected':'')+'>'+m.n+'</option>').join('')+'</select></div>'+
-    '<div class="field"><label>\u0418\u0437\u043d\u043e\u0441 \u043d\u0435 \u0445\u0443\u0436\u0435</label><select class="inp" data-on="mfW">'+WEARS.map((w,i)=>'<option value="'+i+'"'+(mk.w===i?' selected':'')+'>'+(i===4?'\u041b\u044e\u0431\u043e\u0439':w.n+' ('+w.k+')')+'</option>').join('')+'</select></div>'+
-    '<div class="foot"><button class="btn pri wide" data-act="mfApply">\u041f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c</button><button class="btn wide" data-act="mfReset">\u0421\u0431\u0440\u043e\u0441\u0438\u0442\u044c</button></div>'});
+  mf={c:mk.c,m:mk.m,w:mk.w,col:mk.col,pMin:mk.pMin,pMax:mk.pMax};
+  Sheet.open({title:'\u0424\u0438\u043b\u044c\u0442\u0440\u044b \u0440\u044b\u043d\u043a\u0430',lead:'\u0426\u0435\u043d\u0430, \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u044f \u0438 \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u043d\u043e\u043c\u0435\u0440\u0430 \u0440\u0430\u0431\u043e\u0442\u0430\u044e\u0442 \u0432\u043c\u0435\u0441\u0442\u0435, \u043d\u0435 \u0441\u0431\u0440\u0430\u0441\u044b\u0432\u0430\u044f \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0439 \u0440\u0430\u0437\u0434\u0435\u043b.',body:
+    '<div class="rowf" style="margin:0 var(--g) 12px"><div class="field" style="margin:0"><label for="mf-pmin">\u0426\u0435\u043d\u0430 \u043e\u0442, \u0431\u043b.</label><input class="inp num" id="mf-pmin" inputmode="numeric" placeholder="0" value="'+(mk.pMin||'')+'" data-on="mfPMin"></div><div class="field" style="margin:0"><label for="mf-pmax">\u0426\u0435\u043d\u0430 \u0434\u043e, \u0431\u043b.</label><input class="inp num" id="mf-pmax" inputmode="numeric" placeholder="\u041b\u044e\u0431\u0430\u044f" value="'+(mk.pMax||'')+'" data-on="mfPMax"></div></div>'+
+    '<div class="field"><label>\u041a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u044f (\u0434\u043b\u044f \u0441\u043a\u0438\u043d\u043e\u0432 \u0438 \u043d\u0430\u043a\u043b\u0435\u0435\u043a)</label><select class="inp" data-on="mfCol"><option value="all">\u041b\u044e\u0431\u0430\u044f \u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u044f</option>'+Object.keys(L.COLLECTIONS).map(k=>'<option value="'+k+'"'+(mk.col===k?' selected':'')+'>'+esc(L.COLLECTIONS[k].n)+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label>\u0421\u0442\u0440\u0430\u043d\u0430 \u043d\u043e\u043c\u0435\u0440\u0430</label><select class="inp" data-on="mfC"><option value="all">\u041b\u044e\u0431\u0430\u044f</option>'+COUNTRIES.map(c=>'<option value="'+c+'"'+(mk.c===c?' selected':'')+'>'+CN_SHORT[c]+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label>\u041c\u0430\u0442\u0435\u0440\u0438\u0430\u043b \u043d\u043e\u043c\u0435\u0440\u0430</label><select class="inp" data-on="mfM"><option value="-1">\u041b\u044e\u0431\u043e\u0439</option>'+MATS.map((m,i)=>'<option value="'+i+'"'+(mk.m===i?' selected':'')+'>'+m.n+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label>\u0418\u0437\u043d\u043e\u0441 \u043d\u043e\u043c\u0435\u0440\u0430 \u043d\u0435 \u0445\u0443\u0436\u0435</label><select class="inp" data-on="mfW">'+WEARS.map((w,i)=>'<option value="'+i+'"'+(mk.w===i?' selected':'')+'>'+(i===4?'\u041b\u044e\u0431\u043e\u0439':w.n+' ('+w.k+')')+'</option>').join('')+'</select></div>'+
+    '<div class="foot"><button class="btn pri wide" data-act="mfApply">\u041f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c</button><button class="btn wide" data-act="mfReset">\u0421\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0444\u0438\u043b\u044c\u0442\u0440\u044b</button></div>'});
 };
-let mf={};ON.mfCChange=el=>mf.c=el.value;ON.mfMChange=el=>mf.m=+el.value;ON.mfWChange=el=>mf.w=+el.value;
-ACT.mfApply=()=>{Object.assign(mk,mf);mf={};if(mk.kind==='skin'||mk.kind==='sticker')mk.kind='plate';Sheet.close();rerenderMk()};
-ACT.mfReset=()=>{mf={};mk.c='all';mk.m=-1;mk.w=4;Sheet.close();rerenderMk()};
+ON.mfCChange=el=>mf.c=el.value;
+ON.mfMChange=el=>mf.m=+el.value;
+ON.mfWChange=el=>mf.w=+el.value;
+ON.mfColChange=el=>mf.col=el.value;
+ON.mfPMin=el=>mf.pMin=numIn(el.value);
+ON.mfPMax=el=>mf.pMax=numIn(el.value);
+ACT.mfApply=()=>{
+  if(mf.pMin>0&&mf.pMax>0&&mf.pMin>mf.pMax){const t=mf.pMin;mf.pMin=mf.pMax;mf.pMax=t}
+  Object.assign(mk,mf);mf={};Sheet.close();rerenderMk();
+};
+ACT.mfReset=()=>{mf={};mk.c='all';mk.m=-1;mk.w=4;mk.pMin=0;mk.pMax=0;mk.col='all';Sheet.close();rerenderMk()};
+ACT.mfResetAll=()=>{mf={};mk.c='all';mk.m=-1;mk.w=4;mk.pMin=0;mk.pMax=0;mk.col='all';mk.q='';rerenderMk()};
 
-/* ---------- \u043b\u043e\u0442: \u043e\u0441\u043c\u043e\u0442\u0440 \u0438 \u043f\u043e\u043a\u0443\u043f\u043a\u0430 \u0441 \u0438\u0442\u043e\u0433\u043e\u0432\u043e\u0439 \u0441\u0443\u043c\u043c\u043e\u0439 ---------- */
+/* ---------- \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0430 \u0442\u043e\u0432\u0430\u0440\u0430 Standoff 2: \u0433\u0440\u0430\u0444\u0438\u043a + \u0432\u0441\u0435 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u043e\u0442 \u0434\u0435\u0448\u0451\u0432\u044b\u0445 \u043a \u0434\u043e\u0440\u043e\u0433\u0438\u043c ---------- */
+function offerRowHTML(l){
+  const mine=l.seller===Net.me.uid,val=lotValue(l),db=dealBadge(l.ask,val);
+  const ser=l.it&&l.it.meta&&l.it.meta.serial?'\u2116 '+l.it.meta.serial+' \u0438\u0437 '+l.it.meta.stock:'';
+  const stk=Array.isArray(l.it&&l.it.stk)&&l.it.stk.length?l.it.stk:[];
+  return'<div class="row mk-offer">'+
+    '<div class="mid">'+
+      '<div class="tt num" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;white-space:normal">'+blatText(l.ask)+(ser?' <span class="badge">'+esc(ser)+'</span>':'')+db+'</div>'+
+      '<div class="ss" style="white-space:normal"><button class="muted" data-act="profile" data-uid="'+esc(l.seller)+'" style="text-decoration:underline">'+(mine?'\u0412\u044b ('+esc(l.nick)+')':esc(l.nick))+'</button>'+(l.snum?' \u00b7 ID '+pad8(l.snum):'')+admBadge(l.adm?'admin':'')+' \u00b7 '+ago(l.t)+'</div>'+
+      (stk.length?'<div class="ey" style="display:flex;align-items:center;gap:4px;margin-top:4px;flex-wrap:wrap">\u041d\u0430\u043a\u043b\u0435\u0439\u043a\u0438: '+stk.map(v=>'<img src="'+Draw.stickerURL(v,48)+'" width="20" height="20" alt="">').join('')+'</div>':'')+
+    '</div>'+
+    '<div class="end" style="flex-wrap:wrap;justify-content:flex-end">'+
+      (mine?'<button class="pill" data-act="cancelLot" data-id="'+esc(l.id)+'">\u0421\u043d\u044f\u0442\u044c</button>':'<button class="pill" style="background:var(--accent);color:var(--on-accent)" data-act="buyLot" data-id="'+esc(l.id)+'">\u041a\u0443\u043f\u0438\u0442\u044c</button>')+
+      (Net.me.role&&!mine?'<button class="pill" style="color:var(--red)" data-act="admMod" data-id="'+esc(l.id)+'">\u041c\u043e\u0434.</button>':'')+
+    '</div>'+
+  '</div>';
+}
+ACT.mkGroup=el=>{
+  const kind=el.dataset.k==='skin'?'skin':'sticker',key=el.dataset.key;
+  const d=(kind==='skin'?SKINS:STICKERS)[key];if(!d)return;
+  const base=appraisalBlat(d.v),col=L.colOf(kind,key),colN=L.COLLECTIONS[col]?L.COLLECTIONS[col].n:'';
+  const rName=kind==='skin'?L.SKIN_R[d.r].n+' \u0441\u043a\u0438\u043d':L.STK_R[d.r].n+' \u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0430';
+  const bestOrd=(Net.orders||[]).filter(o=>o.kind===kind&&o.key===key).sort((a,b)=>b.price-a.price)[0]||null;
+  const sh=Sheet.open({
+    title:d.n,
+    lead:rName+(colN?' \u00b7 \u00ab'+esc(colN)+'\u00bb':'')+' \u00b7 \u043e\u0446\u0435\u043d\u043a\u0430 '+blatText(base),
+    cls:'tall',
+    body:
+      '<div style="display:grid;place-items:center;padding:4px 0">'+invPreview({v:key,k:kind},240,126)+'</div>'+
+      '<div class="pad" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px">'+
+        '<div class="muted" style="font-size:13px">'+(bestOrd?'\u041b\u0443\u0447\u0448\u0438\u0439 \u0437\u0430\u043f\u0440\u043e\u0441 \u043f\u043e\u043a\u0443\u043f\u043a\u0438: <b style="color:var(--text)">'+blatText(bestOrd.price)+'</b>':'\u0417\u0430\u043f\u0440\u043e\u0441\u043e\u0432 \u043d\u0430 \u043f\u043e\u043a\u0443\u043f\u043a\u0443 \u043f\u043e\u043a\u0430 \u043d\u0435\u0442')+'</div>'+
+        '<button class="pill" data-act="newOrder" data-k="'+kind+'" data-v="'+esc(key)+'">\u0417\u0430\u043f\u0440\u043e\u0441 \u043d\u0430 \u043f\u043e\u043a\u0443\u043f\u043a\u0443</button>'+
+      '</div>'+
+      '<div class="sec" style="font-size:18px;margin-top:14px">\u0414\u0438\u043d\u0430\u043c\u0438\u043a\u0430 \u0446\u0435\u043d</div>'+
+      '<div class="card p" id="grp-chart">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043c \u0433\u0440\u0430\u0444\u0438\u043a\u2026</div>'+
+      '<div class="sec" style="font-size:18px;margin-top:16px">\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u043f\u0440\u043e\u0434\u0430\u0432\u0446\u043e\u0432 <small id="grp-cnt"></small></div>'+
+      '<div id="grp-lots"><div class="empty">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043c \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f\u2026</div></div>'
+  });
+  if(!sh)return;
+  hydrateSkins(sh);
+  salesOf(key).then(s=>{const c=sh.querySelector('#grp-chart');if(c){c.innerHTML=chartHTML(s,base);bindCharts(c)}});
+  lotsOfGroup(kind,key).then(list=>{
+    let rows=list;
+    if(!rows.length)rows=Net.open.filter(x=>x.kind===kind&&x.key===key).sort((a,b)=>(a.ask-b.ask)||(a.t-b.t));
+    const cntEl=sh.querySelector('#grp-cnt'),box=sh.querySelector('#grp-lots');
+    if(cntEl)cntEl.textContent=rows.length?'\u043e\u0442 '+blatText(rows[0].ask)+' \u00b7 '+rows.length+' \u0448\u0442.':'';
+    if(box)box.innerHTML=rows.length?'<div class="rows">'+rows.map(offerRowHTML).join('')+'</div>':'<div class="empty">\u0412\u0441\u0435 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u0443\u0436\u0435 \u0440\u0430\u0441\u043a\u0443\u043f\u0438\u043b\u0438</div>';
+  });
+};
+
+/* ---------- \u043b\u043e\u0442 \u043d\u043e\u043c\u0435\u0440\u0430: \u043e\u0441\u043c\u043e\u0442\u0440, \u0433\u0440\u0430\u0444\u0438\u043a \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438 \u0438 \u043f\u043e\u043a\u0443\u043f\u043a\u0430 \u0441 \u0438\u0442\u043e\u0433\u043e\u0432\u043e\u0439 \u0441\u0443\u043c\u043c\u043e\u0439 ---------- */
 ACT.lot=el=>{
-  const l=Net.open.find(x=>x.id===el.dataset.id);if(!l){toast('\u041b\u043e\u0442 \u0443\u0436\u0435 \u043f\u0440\u043e\u0434\u0430\u043d','err');return}
-  const mine=l.seller===Net.me.uid;const val=lotValue(l);
-  const actions='<div class="row" style="background:var(--fill3);min-height:0;margin:0"><div class="mid"><div class="tt">'+blatText(l.ask)+'</div><div class="ss">\u041f\u0440\u043e\u0434\u0430\u0432\u0435\u0446 '+esc(l.nick)+(l.snum?' \u00b7 ID '+pad8(l.snum):'')+' \u00b7 \u043e\u0446\u0435\u043d\u043a\u0430 '+blatText(val)+'</div></div></div>'+
+  const l=findLot(el.dataset.id);if(!l){toast('\u041b\u043e\u0442 \u0443\u0436\u0435 \u043f\u0440\u043e\u0434\u0430\u043d','err');return}
+  const mine=l.seller===Net.me.uid;const val=lotValue(l);const db=dealBadge(l.ask,val);
+  const actions='<div class="row" style="background:var(--fill3);min-height:0;margin:0"><div class="mid"><div class="tt num" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;white-space:normal">'+blatText(l.ask)+db+'</div><div class="ss" style="white-space:normal">\u041f\u0440\u043e\u0434\u0430\u0432\u0435\u0446 '+esc(l.nick)+(l.snum?' \u00b7 ID '+pad8(l.snum):'')+' \u00b7 \u043e\u0446\u0435\u043d\u043a\u0430 '+blatText(val)+'</div></div></div>'+
     (mine?'<button class="btn wide" data-act="cancelLot" data-id="'+esc(l.id)+'">\u0421\u043d\u044f\u0442\u044c \u0441 \u043f\u0440\u043e\u0434\u0430\u0436\u0438</button>':'<button class="btn pri wide" data-act="buyLot" data-id="'+esc(l.id)+'">\u041a\u0443\u043f\u0438\u0442\u044c \u0437\u0430 '+blatText(l.ask)+'</button>')+
     '<button class="btn md wide" data-act="profile" data-uid="'+esc(l.seller)+'">\u041f\u0440\u043e\u0444\u0438\u043b\u044c \u043f\u0440\u043e\u0434\u0430\u0432\u0446\u0430</button>'+
     (Net.me.role&&!mine?'<button class="btn md wide danger" data-act="admMod" data-id="'+esc(l.id)+'">\u0421\u043d\u044f\u0442\u044c \u043a\u0430\u043a \u043c\u043e\u0434\u0435\u0440\u0430\u0442\u043e\u0440</button>':'');
-  if(l.kind==='plate'){inspect(Object.assign({},l.it),{title:plateText(l.it.pl),actions});return}
-  const d=(l.kind==='skin'?SKINS:STICKERS)[l.it.v];
-  const sh=Sheet.open({title:d.n,lead:lotSub(l)+' \u00b7 \u0446\u0435\u043d\u043d\u043e\u0441\u0442\u044c '+blatText(appraisalBlat(d.v)),body:'<div style="display:grid;place-items:center">'+invPreview({v:l.it.v,k:l.kind},260,140)+'</div><div class="sec" style="font-size:18px;margin-top:10px">\u0426\u0435\u043d\u0430 \u0437\u0430 30 \u0434\u043d\u0435\u0439</div><div class="card p" id="chart">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043c\u2026</div><div class="foot">'+actions+'</div>'});
-  hydrateSkins(sh);salesOf(l.it.v).then(s=>{const c=sh.querySelector('#chart');if(c)c.innerHTML=chartHTML(s,appraisalBlat(d.v))});
+  if(l.kind==='plate'){
+    const extra='<div class="sec" style="font-size:18px;margin-top:14px">\u0414\u0438\u043d\u0430\u043c\u0438\u043a\u0430 \u0446\u0435\u043d \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438</div><div class="card p" id="lot-chart">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043c \u0433\u0440\u0430\u0444\u0438\u043a\u2026</div>';
+    const sh=inspect(Object.assign({},l.it),{title:plateText(l.it.pl),extra,actions});
+    if(sh)salesOf(l.key).then(s=>{const c=sh.querySelector('#lot-chart');if(c){c.innerHTML=chartHTML(s,val);bindCharts(c)}});
+    return;
+  }
+  ACT.mkGroup({dataset:{k:l.kind,key:l.key}});
 };
 ACT.buyLot=el=>{
-  const l=Net.open.find(x=>x.id===el.dataset.id);if(!l)return toast('\u041b\u043e\u0442 \u0443\u0436\u0435 \u043f\u0440\u043e\u0434\u0430\u043d','err');
+  const l=findLot(el.dataset.id);if(!l)return toast('\u041b\u043e\u0442 \u0443\u0436\u0435 \u043f\u0440\u043e\u0434\u0430\u043d','err');
   if(L.marketFunds(S,now())<l.ask){toast('\u041d\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 '+blatText(l.ask-L.marketFunds(S,now())),'err');return}
   dealSheet({title:'\u041f\u043e\u043a\u0443\u043f\u043a\u0430',lead:esc(lotName(l))+' \u0443 '+esc(l.nick),top:l.kind==='plate'?'<div class="pad" style="margin-bottom:10px">'+plateHTML(l.it)+'</div>':'',
-    rows:[['\u0426\u0435\u043d\u0430 \u043b\u043e\u0442\u0430',blatText(l.ask)],['\u041a\u043e\u043c\u0438\u0441\u0441\u0438\u044f \u0434\u043b\u044f \u043f\u043e\u043a\u0443\u043f\u0430\u0442\u0435\u043b\u044f','\u043d\u0435\u0442'],['\u0418\u0442\u043e\u0433\u043e \u043a \u043e\u043f\u043b\u0430\u0442\u0435',blatText(l.ask),'var(--red)'],['\u041e\u0441\u0442\u0430\u043d\u0435\u0442\u0441\u044f \u043d\u0430 \u0431\u0430\u043b\u0430\u043d\u0441\u0435',blatText(L.marketFunds(S,now())-l.ask)]],ok:'\u041a\u0443\u043f\u0438\u0442\u044c \u0437\u0430 '+blatText(l.ask),
-    go:b=>run('buy',{lid:l.id,ask:l.ask},{btn:b,key:'buy'+l.id,ok:()=>{Snd.coin();Sheet.close();Net.open=Net.open.filter(x=>x.id!==l.id);histCache.t=0;loadPub('market')}})});
+    rows:[['\u0426\u0435\u043d\u0430 \u043b\u043e\u0442\u0430',blatText(l.ask)],['\u041a\u043e\u043c\u0438\u0441\u0441\u0438\u044f \u0434\u043b\u044f \u043f\u043e\u043a\u0443\u043f\u0430\u0442\u0435\u043b\u044f','\u043d\u0435\u0442'],['\u0418\u0442\u043e\u0433\u043e \u043a \u043e\u043f\u043b\u0430\u0442\u0435',blatText(l.ask),'var(--red)'],['\u041e\u0441\u0442\u0430\u043d\u0435\u0442\u0441\u044f \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e',blatText(L.marketFunds(S,now())-l.ask)]],ok:'\u041a\u0443\u043f\u0438\u0442\u044c \u0437\u0430 '+blatText(l.ask),
+    go:b=>run('buy',{lid:l.id,ask:l.ask},{btn:b,key:'buy'+l.id,ok:()=>{Snd.coin();Sheet.close();dropLotLocal(l.id);histCache.t=0;loadPub('market')}})});
 };
-ACT.cancelLot=el=>run('cancel',{lid:el.dataset.id},{btn:el,ok:()=>{Sheet.close();Net.open=Net.open.filter(x=>x.id!==el.dataset.id);loadPub('market')}});
-ACT.admMod=el=>run('adm.mod',{lid:el.dataset.id},{btn:el,ok:()=>{Sheet.close();loadPub('market')}});
-function median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]}
-function chartHTML(sales,base){
-  if(!sales.length)return'<div class="muted" style="font-size:14px">\u041f\u0440\u043e\u0434\u0430\u0436 \u043f\u043e\u043a\u0430 \u043d\u0435 \u0431\u044b\u043b\u043e. \u041e\u0440\u0438\u0435\u043d\u0442\u0438\u0440: '+blatText(base)+'</div>';
-  const days={};sales.forEach(s=>{const d=Math.floor(s.t/864e5);(days[d]=days[d]||[]).push(s.price)});
-  const keys=Object.keys(days).map(Number).sort((a,b)=>a-b);const pts=keys.map(d=>[d,median(days[d])]);
-  const W=320,H=90;const x0=pts[0][0],x1=Math.max(x0+1,pts[pts.length-1][0]);const ys=pts.map(p=>p[1]);const y0=Math.min(...ys)*.9,y1=Math.max(...ys)*1.1||1;
-  const P=pts.map(p=>[((p[0]-x0)/(x1-x0))*W,H-((p[1]-y0)/(y1-y0||1))*H]);
-  const path=P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
-  const med=median(sales.filter(s=>s.t>now()-14*864e5).map(s=>s.price));
-  return'<div style="display:flex;justify-content:space-between;font:600 15px var(--f-ui);margin-bottom:8px"><span>\u041c\u0435\u0434\u0438\u0430\u043d\u0430 14 \u0434\u043d\u0435\u0439</span><span class="num">'+(med?blatText(med):'\u2014')+'</span></div><svg viewBox="-4 -4 '+(W+8)+' '+(H+8)+'" style="width:100%;height:96px" preserveAspectRatio="none"><path d="'+path+' L'+W+' '+H+' L0 '+H+'Z" fill="rgba(10,132,255,.16)"/><path d="'+path+'" fill="none" stroke="var(--blue)" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><div class="muted" style="font-size:12px;margin-top:4px">'+sales.length+' '+plural(sales.length,'\u043f\u0440\u043e\u0434\u0430\u0436\u0430','\u043f\u0440\u043e\u0434\u0430\u0436\u0438','\u043f\u0440\u043e\u0434\u0430\u0436')+' \u0437\u0430 30 \u0434\u043d\u0435\u0439</div>';
-}
+ACT.cancelLot=el=>run('cancel',{lid:el.dataset.id},{btn:el,ok:()=>{Sheet.close();dropLotLocal(el.dataset.id);loadPub('market')}});
+ACT.admMod=el=>run('adm.mod',{lid:el.dataset.id},{btn:el,ok:()=>{Sheet.close();dropLotLocal(el.dataset.id);loadPub('market')}});
 
 /* ---------- \u043c\u043e\u0438 \u0437\u0430\u043f\u0440\u043e\u0441\u044b: \u043f\u0440\u043e\u0434\u0430\u0436\u0430 \u0438 \u043f\u043e\u043a\u0443\u043f\u043a\u0430 ---------- */
 function orderTitle(o){if(o.kind!=='plate')return(o.kind==='skin'?'\u0421\u043a\u0438\u043d':'\u041d\u0430\u043a\u043b\u0435\u0439\u043a\u0430')+' \u00ab'+(((o.kind==='skin'?SKINS:STICKERS)[o.key])||{}).n+'\u00bb';const sp=o.spec||{};return(sp.c==='*'?'\u041b\u044e\u0431\u0430\u044f \u0441\u0442\u0440\u0430\u043d\u0430':CN_SHORT[sp.c])+', '+MATS[sp.m].n.toLowerCase()+(sp.w<4?', \u0434\u043e '+WEARS[sp.w].k:'')}
 function mkMine(){
-  const myL=Net.open.filter(x=>x.seller===Net.me.uid),myO=Net.orders.filter(o=>o.uid===Net.me.uid);
+  const myL=myOpenLots(),myO=Net.orders.filter(o=>o.uid===Net.me.uid);
   let b='<div class="pad" style="margin:4px 0 12px"><div class="segbox"><button class="'+(mk.mine==='sell'?'on':'')+'" data-act="mkMine" data-s="sell">\u0417\u0430\u043f\u0440\u043e\u0441\u044b \u043d\u0430 \u043f\u0440\u043e\u0434\u0430\u0436\u0443 \u00b7 '+myL.length+'</button><button class="'+(mk.mine==='buy'?'on':'')+'" data-act="mkMine" data-s="buy">\u041d\u0430 \u043f\u043e\u043a\u0443\u043f\u043a\u0443 \u00b7 '+myO.length+'</button></div></div>';
   if(mk.mine==='sell'){
     b+='<p class="note" style="margin:0 var(--g) 10px">'+myL.length+' \u0438\u0437 '+L.MAX_LIST+' \u043b\u043e\u0442\u043e\u0432. \u041a\u043e\u043c\u0438\u0441\u0441\u0438\u044f '+mkFeePct()+'% \u0441\u043f\u0438\u0441\u044b\u0432\u0430\u0435\u0442\u0441\u044f \u043e\u0434\u0438\u043d \u0440\u0430\u0437, \u043f\u0440\u0438 \u043f\u0440\u043e\u0434\u0430\u0436\u0435.</p>'+
-      (myL.length?'<div class="rows">'+myL.map(x=>'<div class="row">'+(x.kind==='plate'?'<div style="width:110px;flex:none">'+plateHTML(x.it)+'</div>':'<span class="ico" style="background:var(--card2);width:76px">'+lotVis(x,76,52)+'</span>')+'<div class="mid"><div class="tt">'+blatText(x.ask)+'</div><div class="ss">'+ago(x.t)+' \u00b7 \u0432\u0430\u043c '+blatText(x.ask-mkFeeOf(x.ask))+'</div></div><button class="pill" data-act="cancelLot" data-id="'+esc(x.id)+'">\u0421\u043d\u044f\u0442\u044c</button></div>').join('')+'</div>':
+      (myL.length?'<div class="rows">'+myL.map(x=>'<div class="row">'+(x.kind==='plate'?'<div style="width:110px;flex:none">'+plateHTML(x.it)+'</div>':'<span class="ico" style="background:var(--card2);width:76px">'+lotVis(x,76,52)+'</span>')+'<div class="mid"><div class="tt">'+esc(lotName(x))+' \u00b7 '+blatText(x.ask)+'</div><div class="ss">'+ago(x.t)+' \u00b7 \u0432\u0430\u043c '+blatText(x.ask-mkFeeOf(x.ask))+'</div></div><button class="pill" data-act="cancelLot" data-id="'+esc(x.id)+'">\u0421\u043d\u044f\u0442\u044c</button></div>').join('')+'</div>':
         '<div class="empty">\u0412\u044b \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u043f\u0440\u043e\u0434\u0430\u0451\u0442\u0435<button class="pill" data-act="inventory">\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0438\u043d\u0432\u0435\u043d\u0442\u0430\u0440\u044c</button></div>');
   }else{
     const all=Net.orders.filter(o=>o.uid!==Net.me.uid).slice(0,30);
@@ -2183,7 +2493,7 @@ function showOrderSheet(){
       '<div class="field"><label>\u041c\u0430\u0442\u0435\u0440\u0438\u0430\u043b</label><select class="inp" data-on="ordM">'+MATS.map((m,i)=>'<option value="'+i+'"'+(ordF.m===i?' selected':'')+'>'+m.n+'</option>').join('')+'</select></div>'+
       '<div class="field"><label>\u0418\u0437\u043d\u043e\u0441 \u043d\u0435 \u0445\u0443\u0436\u0435</label><select class="inp" data-on="ordW">'+WEARS.map((w,i)=>'<option value="'+i+'"'+(ordF.w===i?' selected':'')+'>'+(i===4?'\u041b\u044e\u0431\u043e\u0439':w.n+' ('+w.k+')')+'</option>').join('')+'</select></div>'
     :'<div class="field"><label>\u041f\u0440\u0435\u0434\u043c\u0435\u0442</label><select class="inp" data-on="ordV">'+Object.keys(defs).filter(x=>!defs[x].free).map(x=>'<option value="'+x+'"'+(ordF.v===x?' selected':'')+'>'+esc(defs[x].n)+(k==='skin'?' ('+(x.startsWith('car')?'\u043c\u0430\u0448\u0438\u043d\u0430':'\u043f\u0438\u0442\u0431\u0430\u0439\u043a')+')':'')+' \u00b7 \u043e\u0446\u0435\u043d\u043a\u0430 '+blatText(appraisalBlat(defs[x].v))+'</option>').join('')+'</select></div>')+
-    '<div class="rowf" style="margin:0 var(--g)"><div class="field" style="margin:0"><label>\u0426\u0435\u043d\u0430 \u0437\u0430 \u0448\u0442\u0443\u043a\u0443, \u0431\u043b\u0430\u0442\u0430</label><input class="inp num" id="ordP" inputmode="numeric" placeholder="'+(inv?'25':'25')+'" data-on="ordSum"></div><div class="field" style="margin:0;flex:.5"><label>\u0421\u043a\u043e\u043b\u044c\u043a\u043e</label><input class="inp num" id="ordQ" inputmode="numeric" value="1" data-on="ordSum"></div></div>'+
+    '<div class="rowf" style="margin:0 var(--g)"><div class="field" style="margin:0"><label>\u0426\u0435\u043d\u0430 \u0437\u0430 \u0448\u0442\u0443\u043a\u0443, \u0431\u043b\u0430\u0442\u0430</label><input class="inp num" id="ordP" inputmode="numeric" placeholder="25" data-on="ordSum"></div><div class="field" style="margin:0;flex:.5"><label>\u0421\u043a\u043e\u043b\u044c\u043a\u043e</label><input class="inp num" id="ordQ" inputmode="numeric" value="1" data-on="ordSum"></div></div>'+
     '<p class="note" id="ord-sum">\u0421\u0443\u043c\u043c\u0430 \u0440\u0435\u0437\u0435\u0440\u0432\u0438\u0440\u0443\u0435\u0442\u0441\u044f \u0441\u0440\u0430\u0437\u0443. \u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c \u0437\u0430\u043f\u0440\u043e\u0441 \u043c\u043e\u0436\u043d\u043e \u0432 \u043b\u044e\u0431\u043e\u0439 \u043c\u043e\u043c\u0435\u043d\u0442 \u2014 \u0431\u043b\u0430\u0442 \u0432\u0435\u0440\u043d\u0451\u0442\u0441\u044f.</p>'+
     '<div class="foot"><button class="btn pri wide" data-act="ordGo">\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0437\u0430\u043f\u0440\u043e\u0441</button></div>'});
 }
@@ -3054,7 +3364,7 @@ RENDER.account=()=>{
       '<button class="li" data-act="history"><span class="lic" style="background:var(--stars)">'+ic('star')+'</span><span class="lt">\u041c\u043e\u0438 \u043f\u043e\u043a\u0443\u043f\u043a\u0438</span>'+ic('chev','chev')+'</button>'+
       (Net.me.role?'<button class="li" data-act="admin"><span class="lic" style="background:var(--red)">'+ic('shield')+'</span><span class="lt">\u0410\u0434\u043c\u0438\u043d-\u043f\u0430\u043d\u0435\u043b\u044c</span>'+(Net.me.role==='owner'&&!Net.me.elev?'<span class="lv">'+ic('lock')+'</span>':'')+ic('chev','chev')+'</button>':'')+
     '</div>'+
-    '<div class="pad" style="margin-top:22px;text-align:center">'+(Net.me.role==='admin'||Net.me.role==='senior'?'':'<button class="muted" data-act="ownerLogin" style="font-size:13px">'+(Net.me.role==='owner'?'\u0421\u0435\u0441\u0441\u0438\u044f \u0432\u043b\u0430\u0434\u0435\u043b\u044c\u0446\u0430':'\u0412\u0445\u043e\u0434 \u0434\u043b\u044f \u0432\u043b\u0430\u0434\u0435\u043b\u044c\u0446\u0430')+'</button>')+'<div class="muted" style="font-size:12px;margin-top:6px">\u0412\u044b\u0431\u0438\u0432\u0430\u043d\u0438\u0435 \u043d\u043e\u043c\u0435\u0440\u043e\u0432 2.6.4</div></div>';
+    '<div class="pad" style="margin-top:22px;text-align:center">'+(Net.me.role==='admin'||Net.me.role==='senior'?'':'<button class="muted" data-act="ownerLogin" style="font-size:13px">'+(Net.me.role==='owner'?'\u0421\u0435\u0441\u0441\u0438\u044f \u0432\u043b\u0430\u0434\u0435\u043b\u044c\u0446\u0430':'\u0412\u0445\u043e\u0434 \u0434\u043b\u044f \u0432\u043b\u0430\u0434\u0435\u043b\u044c\u0446\u0430')+'</button>')+'<div class="muted" style="font-size:12px;margin-top:6px">\u0412\u044b\u0431\u0438\u0432\u0430\u043d\u0438\u0435 \u043d\u043e\u043c\u0435\u0440\u043e\u0432 2.6.5</div></div>';
   hydrateAvas(el);
   requestAnimationFrame(()=>{const cv=$('acc-veh');if(cv)Draw.preview(cv,gV,vehLook(gV),{k:gV==='bike'?.82:.86})});
   loadWall(Net.me.uid,$('acc-wall'));
@@ -3709,7 +4019,7 @@ ACT.buy=async el=>{
 };
 
 /* ================= \u0430\u0434\u043c\u0438\u043d-\u043f\u0430\u043d\u0435\u043b\u044c ================= */
-let adm={tab:'players',players:null,q:'',reports:null,codes:null,media:null,pay:null,lastCode:'',tickets:null,tst:'active',tk:null,avas:null,econ:null,sec:null,cfound:null,giftTo:''};
+let adm={tab:'players',players:null,q:'',reports:null,codes:null,media:null,pay:null,lastCode:'',tickets:null,tst:'active',tk:null,avas:null,econ:null,econAll:null,erange:'7d',sec:null,cfound:null,giftTo:''};
 const isOwner=()=>Net.me.role==='owner';
 // 2.6.1: \u0441\u0442\u0430\u0440\u0448\u0438\u0439 \u0430\u0434\u043c\u0438\u043d \u2014 \u0432\u044b\u0434\u0430\u0447\u0430 (\u0432 \u0442. \u0447. \u0441\u0435\u0431\u0435), \u043f\u0440\u043e\u043c\u043e\u043a\u043e\u0434\u044b, \u0446\u0435\u043d\u044b \u043d\u043e\u043c\u0435\u0440\u043e\u0432, \u0431\u0430\u043d, \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u043e\u0431\u044b\u0447\u043d\u044b\u0445 \u0430\u0434\u043c\u0438\u043d\u043e\u0432
 const isSenior=()=>Net.me.role==='owner'||Net.me.role==='senior';
@@ -3721,7 +4031,7 @@ async function admLoad(){
     if(adm.tab==='support'){const r=await act('adm.tickets',{st:adm.tst});adm.tickets=r.list}
     if(adm.tab==='avatars'){const r=await act('adm.avatars');adm.avas=r.list}
     if(adm.tab==='comments'){const r=await act('adm.reports');adm.reports=r.list}
-    if(adm.tab==='econ'){const r=await act('adm.econ');adm.econ=r}
+    if(adm.tab==='econ'){const r=await act('adm.econ',adm.erange==='all'?{range:'all'}:{});adm.econ=r;if(adm.erange==='all')adm.econAll=r}
     if(adm.tab==='codes'){const r=await act('adm.codes');adm.codes=r.list}
     if(adm.tab==='media'){const r=await act('adm.media');adm.media=r.list}
     if(adm.tab==='blat')adm.blat=await act('adm.blatReport',{});
@@ -3743,7 +4053,8 @@ function renderAdmin(el){
     case'blat':b=blatAdmin();break;case'shop':b=admShop();break;case'codes':b=admCodes();break;case'plates':b=admPlates();break;case'media':b=admMedia();break;case'bot':b=admBot();break;case'sec':b=admSec();break;case'log':b=admLog();break;
   }
   el.innerHTML='<p class="lead">'+(isOwner()?'\u0412\u044b \u0432\u043b\u0430\u0434\u0435\u043b\u0435\u0446'+(Net.me.elevT?' \u00b7 \u0441\u0435\u0441\u0441\u0438\u044f \u0434\u043e '+new Date(Net.me.elevT).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'')+'.':Net.me.role==='senior'?'\u0412\u044b \u0441\u0442\u0430\u0440\u0448\u0438\u0439 \u0430\u0434\u043c\u0438\u043d: \u0432\u044b\u0434\u0430\u0447\u0430 \u043c\u043e\u043d\u0435\u0442 \u0438 \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u043e\u0432, \u043f\u0440\u043e\u043c\u043e\u043a\u043e\u0434\u044b, \u0446\u0435\u043d\u044b \u043d\u043e\u043c\u0435\u0440\u043e\u0432, \u0431\u0430\u043d, \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u0430\u0434\u043c\u0438\u043d\u043e\u0432. \u0412\u0441\u0435 \u0432\u044b\u0434\u0430\u0447\u0438 \u0432\u0438\u0434\u0438\u0442 \u0432\u043b\u0430\u0434\u0435\u043b\u0435\u0446.':'\u0412\u044b \u0430\u0434\u043c\u0438\u043d: \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0430, \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0438, \u0430\u0432\u0430\u0442\u0430\u0440\u044b, \u043e\u0431\u044a\u044f\u0432\u043b\u0435\u043d\u0438\u044f, \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d\u0438\u044f.')+'</p><div class="seg">'+tabs.map(t=>'<button class="'+(adm.tab===t[0]?'on':'')+'" data-act="admTab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div><div style="height:12px"></div>'+b;
-  hydrateAvas(el);
+  hydrateAvas(el);bindCharts(el);
+  if(adm.tab==='self')apRefresh();
 }
 ACT.admTab=el=>{adm.tab=el.dataset.t;Page.renderTop();admLoad()};
 const fld=(id,label,ph,v,type)=>'<div class="field"><label for="'+id+'">'+label+'</label><input class="inp" id="'+id+'" '+(type==='num'?'inputmode="numeric"':'')+' placeholder="'+esc(ph||'')+'" value="'+esc(v==null?'':v)+'" autocomplete="off"></div>';
@@ -3830,7 +4141,7 @@ function admComments(){
   return'<div class="pad" style="display:flex;gap:8px;margin-bottom:12px"><input class="inp" id="adm-cq" placeholder="ID \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u044f, \u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440 C00000012" autocapitalize="characters"><button class="btn md" data-act="admCFind" style="flex:none">'+ic('search')+'</button></div>'+
     (f?'<div class="card">'+cmtHTML(f,f.wall,!!f.parent)+'</div><div class="pad rowf" style="margin-top:8px"><button class="btn md" data-act="profile" data-uid="'+esc(f.wall)+'">\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0441\u0442\u0435\u043d\u0443</button><button class="btn md danger" data-act="admCDel" data-id="'+esc(f.id)+'">\u0423\u0434\u0430\u043b\u0438\u0442\u044c</button></div>':'')+
     '<div class="sec">\u0416\u0430\u043b\u043e\u0431\u044b</div>'+(!r?'<div class="empty">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043c\u2026</div>':r.length?'<div class="rows">'+r.map(c=>'<div class="row" style="align-items:flex-start"><div class="mid"><div class="tt">'+esc(c.nick)+' <span class="badge" style="background:var(--red);color:#fff">'+c.n+'</span></div><div class="ss" style="white-space:normal;color:var(--text)">'+esc(c.text)+'</div><div class="ey">C'+pad8(c.num)+' \u00b7 '+ago(c.t)+'</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="pill" data-act="admCDel" data-id="'+esc(c.id)+'" style="background:var(--red);color:#fff">\u0423\u0434\u0430\u043b\u0438\u0442\u044c</button><button class="pill" data-act="admCOk" data-id="'+esc(c.id)+'">\u041e\u0441\u0442\u0430\u0432\u0438\u0442\u044c</button><button class="pill" data-act="profile" data-uid="'+esc(c.author)+'">\u0410\u0432\u0442\u043e\u0440</button><button class="pill" data-act="admMuteP" data-uid="'+esc(c.author)+'" data-n="'+esc(c.nick)+'">\u041e\u0433\u0440\u0430\u043d\u0438\u0447\u0438\u0442\u044c</button></div></div></div>').join('')+'</div>':'<div class="empty">\u0416\u0430\u043b\u043e\u0431 \u043d\u0435\u0442</div>')+
-    '<div class="sec">\u0420\u044b\u043d\u043e\u043a</div><div class="group"><button class="li" data-act="admOpenMk"><span class="lic" style="background:var(--blue)">'+ic('cart')+'</span><span class="lt">\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0440\u044b\u043d\u043e\u043a: \u0441\u043d\u044f\u0442\u044c \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u044b\u0439 \u043b\u043e\u0442</span>'+ic('chev','chev')+'</button>'+(isOwner()?'<button class="li" data-act="admWipe"><span class="lic" style="background:var(--red)">'+ic('trash')+'</span><span class="lt">\u0421\u043d\u044f\u0442\u044c \u0432\u0441\u0435 \u043b\u043e\u0442\u044b ('+Net.open.length+')</span></button>':'')+'</div>';
+    '<div class="sec">\u0420\u044b\u043d\u043e\u043a</div><div class="group"><button class="li" data-act="admOpenMk"><span class="lic" style="background:var(--blue)">'+ic('cart')+'</span><span class="lt">\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0440\u044b\u043d\u043e\u043a: \u0441\u043d\u044f\u0442\u044c \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u044b\u0439 \u043b\u043e\u0442</span>'+ic('chev','chev')+'</button>'+(isOwner()?'<button class="li" data-act="admWipe"><span class="lic" style="background:var(--red)">'+ic('trash')+'</span><span class="lt">\u0421\u043d\u044f\u0442\u044c \u0432\u0441\u0435 \u043b\u043e\u0442\u044b ('+(Net.open.length+(Net.groups||[]).reduce((s,g)=>s+(g.cnt||0),0))+')</span></button>':'')+'</div>';
 }
 ACT.admCFind=async el=>{try{const r=await act('adm.comment',{q:val('adm-cq')});adm.cfound=Object.assign(r.c,{reply_to:null});Page.renderTop()}catch(e){toast(e.message,'err')}};
 ACT.admCDel=el=>run('adm.cdel',{id:el.dataset.id},{ok:()=>{adm.cfound=null;admLoad()}});
@@ -3838,59 +4149,262 @@ ACT.admCOk=el=>run('adm.clearRep',{id:el.dataset.id},{ok:admLoad});
 ACT.admOpenMk=()=>{Page.clear();shopSeg='market';mk.tab='market';Tabs.go('shop');RENDER.shop()};
 ACT.admWipe=()=>confirmSheet('\u0421\u043d\u044f\u0442\u044c \u0432\u0441\u0435 \u043b\u043e\u0442\u044b?','\u0412\u0441\u0435 \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u044b \u0432\u0435\u0440\u043d\u0443\u0442\u0441\u044f \u043f\u0440\u043e\u0434\u0430\u0432\u0446\u0430\u043c.','\u0421\u043d\u044f\u0442\u044c \u0432\u0441\u0451',()=>run('adm.wipe',{},{ok:()=>loadPub('market')}),true);
 
-/* ---------- \u044d\u043a\u043e\u043d\u043e\u043c\u0438\u043a\u0430 ---------- */
-const sumK=(v,p)=>Object.keys(v).filter(k=>k.startsWith(p)).reduce((s,k)=>s+v[k],0);
+/* ---------- \u044d\u043a\u043e\u043d\u043e\u043c\u0438\u043a\u0430 (2.6.5 + \u041e\u0441\u043d\u043e\u0432\u0430 Economy 2.0) ---------- */
+const sumK=(v,p)=>Object.keys(v||{}).filter(k=>k.startsWith(p)).reduce((s,k)=>s+(Number(v[k])||0),0);
+const ECON_RANGES=[['24h','24 \u0447'],['7d','7 \u0434\u043d\u0435\u0439'],['30d','\u041c\u0435\u0441\u044f\u0446'],['all','\u0412\u0441\u0451 \u0432\u0440\u0435\u043c\u044f']];
+ACT.admERange=el=>{
+  const r=el.dataset.r||'7d';adm.erange=r;Haptic.tick();
+  if(r==='all'&&!adm.econAll){Page.renderTop();admLoad();return}
+  Page.renderTop();
+};
+function netSpan(n,sfx){
+  const col=n>0?'var(--green)':n<0?'var(--red)':'var(--text2)';
+  return'<b style="color:'+col+'">'+(n>0?'+':'')+fmtN(n)+(sfx||'')+'</b>';
+}
+function econBuckets(e){
+  if(adm.erange==='24h'){
+    const hrs=e.hours||[];
+    return hrs.map(h=>({xLabel:fmtHourShort(h.h),tipL:fmtHourFull(h.h),v:h.v||{}}));
+  }
+  const src=adm.erange==='all'?(adm.econAll||e):e;
+  const ser=(src.series&&src.series.length)?src.series:(e.days||[]).slice().reverse();
+  const cut=adm.erange==='7d'?ser.slice(-7):adm.erange==='30d'?ser.slice(-30):ser;
+  return cut.map(d=>({xLabel:fmtDayShort(d.d),tipL:fmtDayShort(d.d)+' '+d.d.slice(0,4),v:d.v||{}}));
+}
 function admEcon(){
   const e=adm.econ;if(!e)return'<div class="empty">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043c\u2026</div>';
-  const rows=e.days.map(d=>{const v=d.v;const inT=sumK(v,'in:'),out=sumK(v,'out:'),bb=(v['in:quick']||0)+(v['in:bulk']||0)+(v['in:sellInv']||0);
-    return{d:d.d,in:inT,out,fee:v.fee||0,bb,games:v['in:runEnd']||0,daily:v['in:dayClaim']||0,cases:v['out:open']||0,don:v['in:donate']||0,stars:v.stars||0,refunds:v.refunds||0,rare:v.rare||0,kin:sumK(v,'kin:'),kout:sumK(v,'kout:'),bin:sumK(v,'bin:'),bout:sumK(v,'bout:'),bfee:v.bfee||0,bvol:v['btrade:vol']||0,tradeN:v['trade:n']||0,tradeV:v['trade:vol']||0,opens:v['n:open']||0}});
-  const max=Math.max(1,...rows.map(r=>Math.max(r.in,r.out+r.fee)));
-  const W=320,H=120,bw=W/rows.length;
-  const svg='<svg viewBox="0 0 '+W+' '+(H+16)+'" style="width:100%;height:150px">'+rows.slice().reverse().map((r,i)=>{const h1=r.in/max*H,h2=(r.out+r.fee)/max*H;return'<rect x="'+(i*bw+2).toFixed(1)+'" y="'+(H-h1).toFixed(1)+'" width="'+(bw/2-3).toFixed(1)+'" height="'+h1.toFixed(1)+'" rx="2" fill="var(--green)"/><rect x="'+(i*bw+bw/2).toFixed(1)+'" y="'+(H-h2).toFixed(1)+'" width="'+(bw/2-3).toFixed(1)+'" height="'+h2.toFixed(1)+'" rx="2" fill="var(--red)"/>'+(i%2?'':'<text x="'+(i*bw+bw/2).toFixed(1)+'" y="'+(H+13)+'" font-size="9" fill="var(--text2)" text-anchor="middle">'+r.d.slice(8)+'</text>')}).join('')+'</svg>';
-  const t=rows[0];
+  const bks=econBuckets(e);
+  let cIn=0,cOut=0,bIn=0,bOut=0,bStars=0,bFree=0,starsN=0,refundsN=0,depPut=0,depTake=0,bankInt=0,bankPen=0,bVol=0,bTrans=0,bFee=0,bResLock=0,bResUnlock=0,trN=0;
+  const coinPts=bks.map(b=>{
+    const v=b.v,yi=sumK(v,'in:'),yo=sumK(v,'out:')+(v.fee||0),net=yi-yo;
+    cIn+=yi;cOut+=yo;
+    depPut+=v['dep:put']||0;depTake+=v['dep:take']||0;bankInt+=v['in:bankInt']||0;bankPen+=v['out:bankPen']||0;
+    return{xLabel:b.xLabel,y:yi,y2:yo,tipL:b.tipL,tipR:'<span style="color:var(--green)">+'+shortN(yi)+'</span> / <span style="color:var(--red)">\u2212'+shortN(yo)+'</span> \u00b7 '+netSpan(net)};
+  });
+  const blatPts=bks.map(b=>{
+    const v=b.v,yi=sumK(v,'bin:'),yo=sumK(v,'bout:')+(v.bfee||0),net=yi-yo;
+    const bs=v['bin:donate']||0,bf=Math.max(0,yi-bs);
+    bIn+=yi;bOut+=yo;bStars+=bs;bFree+=bf;starsN+=v.stars||0;refundsN+=v.refunds||0;
+    bVol+=v['btrade:vol']||0;bTrans+=v.btransfer||0;bFee+=v.bfee||0;bResLock+=v['bres:lock']||0;bResUnlock+=v['bres:unlock']||0;trN+=v['trade:n']||0;
+    return{xLabel:b.xLabel,y:yi,y2:yo,tipL:b.tipL,tipR:'<span style="color:var(--green)">+'+fmtN(yi)+'</span> / <span style="color:var(--red)">\u2212'+fmtN(yo)+'</span> \u00b7 '+netSpan(net,' \u0431\u043b.')};
+  });
+  const cChart=lineChartHTML({
+    pts:coinPts,
+    defL:'\u0418\u0442\u043e\u0433 \u0437\u0430 \u043f\u0435\u0440\u0438\u043e\u0434',
+    defR:'<span style="color:var(--green)">+'+shortN(cIn)+'</span> / <span style="color:var(--red)">\u2212'+shortN(cOut)+'</span> \u00b7 '+netSpan(cIn-cOut),
+    c1:'var(--green)',fill1:'rgba(48,209,88,.11)',c2:'var(--red)',
+    yFmt:shortN,aria:'\u0413\u0440\u0430\u0444\u0438\u043a \u043c\u043e\u043d\u0435\u0442: \u0441\u043e\u0437\u0434\u0430\u043d\u043e \u0438 \u0441\u043e\u0436\u0436\u0435\u043d\u043e',
+    legend:'<span style="color:var(--green)">\u25cf \u0441\u043e\u0437\u0434\u0430\u043d\u043e</span> \u00b7 <span style="color:var(--red)">\u25cf \u0441\u043e\u0436\u0436\u0435\u043d\u043e</span> \u00b7 \u0432\u0435\u0434\u0438\u0442\u0435 \u043f\u0430\u043b\u044c\u0446\u0435\u043c \u043f\u043e \u0433\u0440\u0430\u0444\u0438\u043a\u0443'
+  });
+  const bChart=lineChartHTML({
+    pts:blatPts,
+    defL:'\u0418\u0442\u043e\u0433 \u0437\u0430 \u043f\u0435\u0440\u0438\u043e\u0434',
+    defR:'<span style="color:var(--green)">+'+fmtN(bIn)+'</span> / <span style="color:var(--red)">\u2212'+fmtN(bOut)+'</span> \u00b7 '+netSpan(bIn-bOut,' \u0431\u043b.'),
+    c1:'var(--green)',fill1:'rgba(48,209,88,.11)',c2:'var(--red)',
+    yFmt:shortN,aria:'\u0413\u0440\u0430\u0444\u0438\u043a \u0431\u043b\u0430\u0442\u0430: \u0441\u043e\u0437\u0434\u0430\u043d\u043e \u0438 \u0441\u043e\u0436\u0436\u0435\u043d\u043e',
+    legend:'<span style="color:var(--green)">\u25cf \u0441\u043e\u0437\u0434\u0430\u043d\u043e</span> \u00b7 <span style="color:var(--red)">\u25cf \u0441\u043e\u0436\u0436\u0435\u043d\u043e (\u0432\u0438\u0442\u0440\u0438\u043d\u0430, \u043a\u043e\u043c\u0438\u0441\u0441\u0438\u0438, \u0432\u043e\u0437\u0432\u0440\u0430\u0442\u044b)</span>'
+  });
+  const t0=(e.days&&e.days[0]&&e.days[0].v)||{};
+  const tIn=sumK(t0,'in:'),tOut=sumK(t0,'out:'),tFee=t0.fee||0,tBb=(t0['in:quick']||0)+(t0['in:bulk']||0)+(t0['in:sellInv']||0);
+  const sup=e.supply||null;
+  const flags=Array.isArray(e.flags)?e.flags:[];
+  const sales=Array.isArray(e.sales)?e.sales:[];
   const li=(n,v,c)=>'<div class="li noic"><span class="lt">'+n+'</span><span class="lv num"'+(c?' style="color:'+c+'"':'')+'>'+v+'</span></div>';
   return'<div class="stats3"><div class="stat"><b>'+e.active.day+'</b><span>\u0441\u0435\u0433\u043e\u0434\u043d\u044f</span></div><div class="stat"><b>'+e.active.week+'</b><span>\u0437\u0430 7 \u0434\u043d\u0435\u0439</span></div><div class="stat"><b>'+e.active.all+'</b><span>\u0432\u0441\u0435\u0433\u043e \u0438\u0433\u0440\u043e\u043a\u043e\u0432</span></div></div>'+
-    '<div class="sec">\u041c\u043e\u043d\u0435\u0442\u044b \u0437\u0430 14 \u0434\u043d\u0435\u0439</div><div class="card p">'+svg+'<div class="muted" style="font-size:12px"><span style="color:var(--green)">\u25a0</span> \u0441\u043e\u0437\u0434\u0430\u043d\u043e \u00b7 <span style="color:var(--red)">\u25a0</span> \u0441\u043e\u0436\u0436\u0435\u043d\u043e (\u0442\u0440\u0430\u0442\u044b \u0438 \u043a\u043e\u043c\u0438\u0441\u0441\u0438\u0438)</div></div>'+
-    '<div class="sec">\u0411\u043b\u0430\u0442 \u0441\u0435\u0433\u043e\u0434\u043d\u044f</div><div class="group">'+
-      li('\u041d\u0430\u0447\u0438\u0441\u043b\u0435\u043d\u043e \u0431\u043b\u0430\u0442\u0430',fmtN(t.bin),'var(--green)')+li('\u041f\u043e\u0442\u0440\u0430\u0447\u0435\u043d\u043e \u0431\u043b\u0430\u0442\u0430 (\u0432\u0438\u0442\u0440\u0438\u043d\u0430, \u0432\u043e\u0437\u0432\u0440\u0430\u0442\u044b)',fmtN(t.bout),'var(--red)')+li('\u041a\u043e\u043c\u0438\u0441\u0441\u0438\u0438 \u0440\u044b\u043d\u043a\u0430 (\u0431\u043b\u0430\u0442)',fmtN(t.bfee),'var(--red)')+
-      li('\u0421\u0434\u0435\u043b\u043e\u043a \u043d\u0430 \u0440\u044b\u043d\u043a\u0435',fmtN(t.tradeN)+' \u00b7 '+fmtN(t.bvol)+' \u0431\u043b.')+li('\u0414\u043e\u043d\u0430\u0442: \u0437\u0432\u0451\u0437\u0434\u044b / \u0432\u043e\u0437\u0432\u0440\u0430\u0442\u044b',fmtN(t.stars)+' \u2605 / '+fmtN(t.refunds)+' \u2605')+'</div>'+
+    '<div class="pad" style="margin-top:14px"><div class="segbox">'+ECON_RANGES.map(r=>'<button class="'+(adm.erange===r[0]?'on':'')+'" data-act="admERange" data-r="'+r[0]+'">'+r[1]+'</button>').join('')+'</div></div>'+
+    '<p class="note" style="margin-top:6px">\u041f\u043e\u0447\u0430\u0441\u043e\u0432\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0441\u043e\u0431\u0438\u0440\u0430\u044e\u0442\u0441\u044f \u043d\u0430\u0447\u0438\u043d\u0430\u044f \u0441 \u0432\u044b\u0445\u043e\u0434\u0430 2.6.5. \u0412\u0435\u0434\u0438\u0442\u0435 \u043f\u0430\u043b\u044c\u0446\u0435\u043c \u043f\u043e \u043b\u044e\u0431\u043e\u043c\u0443 \u0433\u0440\u0430\u0444\u0438\u043a\u0443 \u0434\u043b\u044f \u0442\u043e\u0447\u043d\u044b\u0445 \u0446\u0438\u0444\u0440.</p>'+
+    '<div class="sec">\u041c\u043e\u043d\u0435\u0442\u044b: \u0441\u043e\u0437\u0434\u0430\u043d\u043e \u0438 \u0441\u043e\u0436\u0436\u0435\u043d\u043e</div><div class="card p">'+cChart+'</div>'+
+    '<div class="sec">\u0411\u043b\u0430\u0442: \u0441\u043e\u0437\u0434\u0430\u043d\u043e \u0438 \u0441\u043e\u0436\u0436\u0435\u043d\u043e</div><div class="card p">'+bChart+'</div>'+
+    '<div class="sec">\u0411\u043b\u0430\u0442: Stars \u0438 \u0431\u0435\u0441\u043f\u043b\u0430\u0442\u043d\u044b\u0435 \u0432\u044b\u0434\u0430\u0447\u0438</div><div class="group">'+
+      li('\u041f\u0440\u043e\u0434\u0430\u043d\u043e \u0437\u0430 Stars / \u0432\u044b\u0434\u0430\u043d\u043e \u0431\u0435\u0441\u043f\u043b\u0430\u0442\u043d\u043e','<b style="color:var(--stars)">'+fmtN(bStars)+' \u0431\u043b.</b>'+(starsN?' ('+fmtN(starsN)+' \u2605)':'')+' / <b style="color:var(--teal)">'+fmtN(bFree)+' \u0431\u043b.</b>')+
+      li('\u041f\u0440\u043e\u0434\u0430\u043d\u043e \u0431\u043b\u0430\u0442\u0430 \u0437\u0430 Stars',fmtN(bStars)+' \u0431\u043b.'+(starsN?' \u00b7 '+fmtN(starsN)+' \u2605':''),'var(--green)')+
+      li('\u0412\u044b\u0434\u0430\u043d\u043e \u0431\u043b\u0430\u0442\u0430 \u0431\u0435\u0441\u043f\u043b\u0430\u0442\u043d\u043e (\u0430\u0434\u043c\u0438\u043d\u043a\u0430, \u0440\u0435\u0444\u0435\u0440\u0430\u043b\u044b, \u0441\u0435\u0437\u043e\u043d)',fmtN(bFree)+' \u0431\u043b.','var(--teal)')+
+      (refundsN?li('\u0412\u043e\u0437\u0432\u0440\u0430\u0442\u044b Stars \u0437\u0430 \u043f\u0435\u0440\u0438\u043e\u0434',fmtN(refundsN)+' \u2605','var(--red)'):'')+
+    '</div>'+
+    (sup?'<div class="sec">\u041e\u0441\u043d\u043e\u0432\u0430 Economy 2.0 \u00b7 \u0421\u0432\u0435\u0440\u043a\u0430 \u043c\u0430\u0441\u0441\u044b</div><div class="group">'+
+      li('\u0421\u0432\u0435\u0440\u043a\u0430 \u0434\u0435\u043d\u0435\u0436\u043d\u043e\u0439 \u043c\u0430\u0441\u0441\u044b',sup.ok?'<span style="color:var(--green);font-weight:700">\u0421\u0445\u043e\u0434\u0438\u0442\u0441\u044f (0 / 0)</span>':'<span style="color:var(--orange);font-weight:700">\u0394 \u043c\u043e\u043d\u0435\u0442 '+fmtN(sup.coinDiff)+' \u00b7 \u0394 \u0431\u043b. '+fmtN(sup.blatDiff)+'</span>')+
+      li('\u041c\u043e\u043d\u0435\u0442\u044b \u0432 \u043e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u0438 (\u0432\u0441\u0435\u0433\u043e)',fmtN(sup.coinsSupply))+
+      li('\u2014 \u043d\u0430 \u0431\u0430\u043b\u0430\u043d\u0441\u0430\u0445 / \u0432\u043e \u0432\u043a\u043b\u0430\u0434\u0430\u0445 \u0431\u0430\u043d\u043a\u0430',shortN(sup.coinsBal)+' / '+shortN(sup.coinsBank))+
+      (sup.coinsDebt?li('\u2014 \u0434\u043e\u043b\u0433\u0438 \u043f\u043e \u0432\u043e\u0437\u0432\u0440\u0430\u0442\u0430\u043c Stars','\u2212'+fmtN(sup.coinsDebt),'var(--red)'):'')+
+      li('\u0422\u0435\u043b\u043e \u0432\u043a\u043b\u0430\u0434\u043e\u0432 \u0437\u0430 \u043f\u0435\u0440\u0438\u043e\u0434 (\u043d\u0435 \u0441\u0436\u0438\u0433\u0430\u043d\u0438\u0435)','\u0432\u043b\u043e\u0436\u0435\u043d\u043e '+shortN(depPut)+' \u00b7 \u0441\u043d\u044f\u0442\u043e '+shortN(depTake))+
+      li('\u041f\u0440\u043e\u0446\u0435\u043d\u0442\u044b / \u0448\u0442\u0440\u0430\u0444\u044b \u0431\u0430\u043d\u043a\u0430 \u0437\u0430 \u043f\u0435\u0440\u0438\u043e\u0434','+'+fmtN(bankInt)+' / \u2212'+fmtN(bankPen))+
+      li('\u0411\u043b\u0430\u0442 \u0432 \u043e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u0438 (\u0432\u0441\u0435\u0433\u043e)',fmtN(sup.blatSupply)+' \u0431\u043b.')+
+      li('\u2014 \u043d\u0430 \u0440\u0443\u043a\u0430\u0445 (\u0443\u0434\u0435\u0440\u0436\u0430\u043d\u043e Stars) / \u0432 \u0437\u0430\u044f\u0432\u043a\u0430\u0445',fmtN(sup.blatBal)+' ('+fmtN(sup.blatHolds)+') / '+fmtN(sup.blatOrders)+' \u0431\u043b.')+
+      li('\u0420\u044b\u043d\u043e\u043a: \u043e\u0431\u043e\u0440\u043e\u0442 P2P / \u043a\u043e\u043c\u0438\u0441\u0441\u0438\u044f \u0441\u043e\u0436\u0436\u0435\u043d\u0430',fmtN(bVol)+' \u0431\u043b. ('+trN+' \u0441\u0434.) / \u2212'+fmtN(bFee)+' \u0431\u043b.')+
+      li('\u0420\u0435\u0437\u0435\u0440\u0432\u044b \u0437\u0430\u044f\u0432\u043e\u043a (\u0431\u043b\u043e\u043a / \u0432\u043e\u0437\u0432\u0440\u0430\u0442)',fmtN(bResLock)+' / '+fmtN(bResUnlock)+' \u0431\u043b.')+
+    '</div>':'')+
     '<div class="sec">\u041c\u043e\u043d\u0435\u0442\u044b \u0438 \u043a\u043b\u044e\u0447\u0438 \u0441\u0435\u0433\u043e\u0434\u043d\u044f</div><div class="group">'+
-      li('\u0421\u043e\u0437\u0434\u0430\u043d\u043e \u043c\u043e\u043d\u0435\u0442',fmtN(t.in),'var(--green)')+li('\u0421\u043e\u0436\u0436\u0435\u043d\u043e (\u043f\u043e\u043a\u0443\u043f\u043a\u0438, \u043a\u0435\u0439\u0441\u044b, \u0441\u0442\u0430\u0432\u043a\u0438)',fmtN(t.out),'var(--red)')+li('\u0411\u0430\u043b\u0430\u043d\u0441 \u0434\u043d\u044f',(t.in-t.out-t.fee>=0?'+':'')+fmtN(t.in-t.out-t.fee))+
-      li('\u0421\u043a\u0443\u043f\u0449\u0438\u043a \u0432\u044b\u043f\u043b\u0430\u0442\u0438\u043b',fmtN(t.bb))+li('\u041c\u0438\u043d\u0438-\u0438\u0433\u0440\u044b \u0432\u044b\u043f\u043b\u0430\u0442\u0438\u043b\u0438',fmtN(t.games))+li('\u0415\u0436\u0435\u0434\u043d\u0435\u0432\u043d\u044b\u0435 \u043d\u0430\u0433\u0440\u0430\u0434\u044b',fmtN(t.daily))+li('\u041f\u043e\u0442\u0440\u0430\u0447\u0435\u043d\u043e \u043d\u0430 \u043a\u0435\u0439\u0441\u044b',fmtN(t.cases))+li('\u041e\u0442\u043a\u0440\u044b\u0442\u043e \u043a\u0435\u0439\u0441\u043e\u0432',fmtN(t.opens))+li('\u0420\u0435\u0434\u043a\u0438\u0435 \u0432\u044b\u043f\u0430\u0434\u0435\u043d\u0438\u044f (\u043c\u0435\u0442\u0430\u043b\u043b, \u0437\u043e\u043b\u043e\u0442\u043e, \u043e\u0442 50 000)',fmtN(t.rare))+
-      li('\u0411\u043e\u043d\u0443\u0441\u044b \u043f\u043e \u043a\u043e\u0434\u0443 \u0430\u0432\u0442\u043e\u0440\u0430',fmtN(t.don))+li('\u041a\u043b\u044e\u0447\u0438: \u0432\u044b\u0434\u0430\u043d\u043e / \u043f\u043e\u0442\u0440\u0430\u0447\u0435\u043d\u043e',fmtN(t.kin)+' / '+fmtN(t.kout))+'</div>'+
-    '<div class="sec">\u041f\u043e \u0434\u043d\u044f\u043c</div><div class="group">'+rows.map(r=>li(dateRu(Date.parse(r.d+'T12:00:00+03:00')),'+'+shortN(r.in)+' / \u2212'+shortN(r.out+r.fee)+(r.bin||r.bfee?' \u00b7 \u0431\u043b. +'+fmtN(r.bin)+'/\u2212'+fmtN(r.bout+r.bfee):'')+(r.rare?' \u00b7 \u2605'+r.rare:''))).join('')+'</div>'+
-    '<p class="note">\u0421\u0434\u0435\u043b\u043a\u0438 \u043d\u0430 \u0440\u044b\u043d\u043a\u0435 \u043f\u0435\u0440\u0435\u0432\u043e\u0434\u044f\u0442 \u0431\u043b\u0430\u0442 \u043e\u0442 \u043f\u043e\u043a\u0443\u043f\u0430\u0442\u0435\u043b\u044f \u043f\u0440\u043e\u0434\u0430\u0432\u0446\u0443 \u0437\u0430 \u0432\u044b\u0447\u0435\u0442\u043e\u043c \u043a\u043e\u043c\u0438\u0441\u0441\u0438\u0438 '+((Net.cfg.guard||{}).fee??5)+'%.</p>';
+      li('\u0421\u043e\u0437\u0434\u0430\u043d\u043e \u043c\u043e\u043d\u0435\u0442',fmtN(tIn),'var(--green)')+li('\u0421\u043e\u0436\u0436\u0435\u043d\u043e (\u043f\u043e\u043a\u0443\u043f\u043a\u0438, \u043a\u0435\u0439\u0441\u044b, \u0441\u0442\u0430\u0432\u043a\u0438)',fmtN(tOut+tFee),'var(--red)')+li('\u0411\u0430\u043b\u0430\u043d\u0441 \u0434\u043d\u044f',(tIn-tOut-tFee>=0?'+':'')+fmtN(tIn-tOut-tFee))+
+      li('\u0421\u043a\u0443\u043f\u0449\u0438\u043a \u0432\u044b\u043f\u043b\u0430\u0442\u0438\u043b',fmtN(tBb))+li('\u041c\u0438\u043d\u0438-\u0438\u0433\u0440\u044b \u0432\u044b\u043f\u043b\u0430\u0442\u0438\u043b\u0438',fmtN(t0['in:runEnd']||0))+li('\u0415\u0436\u0435\u0434\u043d\u0435\u0432\u043d\u044b\u0435 \u043d\u0430\u0433\u0440\u0430\u0434\u044b',fmtN(t0['in:dayClaim']||0))+li('\u041f\u043e\u0442\u0440\u0430\u0447\u0435\u043d\u043e \u043d\u0430 \u043a\u0435\u0439\u0441\u044b',fmtN(t0['out:open']||0))+li('\u041e\u0442\u043a\u0440\u044b\u0442\u043e \u043a\u0435\u0439\u0441\u043e\u0432',fmtN(t0['n:open']||0))+li('\u0420\u0435\u0434\u043a\u0438\u0435 \u0432\u044b\u043f\u0430\u0434\u0435\u043d\u0438\u044f',fmtN(t0.rare||0))+
+      li('\u0411\u043e\u043d\u0443\u0441\u044b \u043f\u043e \u043a\u043e\u0434\u0443 \u0430\u0432\u0442\u043e\u0440\u0430',fmtN(t0['in:donate']||0))+li('\u041a\u043b\u044e\u0447\u0438: \u0432\u044b\u0434\u0430\u043d\u043e / \u043f\u043e\u0442\u0440\u0430\u0447\u0435\u043d\u043e',fmtN(sumK(t0,'kin:'))+' / '+fmtN(sumK(t0,'kout:')))+'</div>'+
+    '<div class="sec">\u041f\u043e\u0434\u043e\u0437\u0440\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0435 \u0441\u0434\u0435\u043b\u043a\u0438 <small>'+flags.length+'</small></div>'+
+      (flags.length?'<div class="rows">'+flags.slice(0,25).map(x=>'<div class="row" style="align-items:flex-start"><div class="mid"><div class="tt" style="white-space:normal">'+esc(flagItemName(x))+' \u00b7 '+BLAT(x.price)+'</div><div class="ss" style="white-space:normal">\u041f\u0440\u043e\u0434\u0430\u0432\u0435\u0446: '+esc(x.snick||x.seller)+' \u2192 \u041f\u043e\u043a\u0443\u043f\u0430\u0442\u0435\u043b\u044c: '+esc(x.bnick||x.buyer)+'</div><div class="ey">'+(x.t?ago(Number(x.t)):'')+' \u00b7 \u0433\u0440\u0430\u043d\u0438\u0446\u0430 \u043a\u043e\u0440\u0438\u0434\u043e\u0440\u0430 \u0438\u043b\u0438 \u0447\u0430\u0441\u0442\u044b\u0435 \u0441\u0434\u0435\u043b\u043a\u0438 \u043f\u0430\u0440\u044b \u00b7 \u0438\u0441\u043a\u043b\u044e\u0447\u0435\u043d\u0430 \u0438\u0437 \u0433\u0440\u0430\u0444\u0438\u043a\u043e\u0432 \u0446\u0435\u043d</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="pill" data-act="profile" data-uid="'+esc(x.seller)+'">\u041f\u0440\u043e\u0434\u0430\u0432\u0435\u0446</button><button class="pill" data-act="profile" data-uid="'+esc(x.buyer)+'">\u041f\u043e\u043a\u0443\u043f\u0430\u0442\u0435\u043b\u044c</button></div></div></div>').join('')+'</div>':'<div class="empty">\u041f\u043e\u0434\u043e\u0437\u0440\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0445 \u0441\u0434\u0435\u043b\u043e\u043a \u043d\u0435\u0442</div>')+
+    '<div class="sec">\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0451\u043d\u043d\u044b\u0435 \u0441\u0434\u0435\u043b\u043a\u0438 <small>'+sales.length+'</small></div>'+
+      (sales.length?'<div class="rows">'+sales.slice(0,15).map(x=>'<div class="row" style="align-items:flex-start"><div class="mid"><div class="tt" style="white-space:normal">'+esc(flagItemName(x))+' \u00b7 '+BLAT(x.price)+(x.flagged?' <span class="badge" style="background:rgba(255,159,10,.2);color:var(--orange)">\u0432\u043d\u0435 \u0433\u0440\u0430\u0444\u0438\u043a\u0430</span>':'')+'</div><div class="ss" style="white-space:normal">\u041f\u0440\u043e\u0434\u0430\u0432\u0435\u0446 '+esc(x.snick||x.seller)+' \u2192 \u041f\u043e\u043a\u0443\u043f\u0430\u0442\u0435\u043b\u044c '+esc(x.bnick||x.buyer)+' \u00b7 \u043a\u043e\u043c\u0438\u0441\u0441\u0438\u044f \u2212'+fmtN(x.fee)+' \u0431\u043b.</div><div class="ey">'+ago(x.t)+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="pill" data-act="profile" data-uid="'+esc(x.seller)+'">\u041f\u0440\u043e\u0434\u0430\u0432\u0435\u0446</button><button class="pill" data-act="profile" data-uid="'+esc(x.buyer)+'">\u041f\u043e\u043a\u0443\u043f\u0430\u0442\u0435\u043b\u044c</button></div></div></div>').join('')+'</div>':'<div class="empty">\u0417\u0430\u0432\u0435\u0440\u0448\u0451\u043d\u043d\u044b\u0445 \u0441\u0434\u0435\u043b\u043e\u043a \u043d\u0430 \u0431\u043b\u0430\u0442\u0435 \u043f\u043e\u043a\u0430 \u043d\u0435\u0442</div>')+
+    '<p class="note">\u041f\u0435\u0440\u0435\u0432\u043e\u0434\u044b \u043c\u0435\u0436\u0434\u0443 \u0438\u0433\u0440\u043e\u043a\u0430\u043c\u0438 \u0438 \u0442\u0435\u043b\u043e \u0431\u0430\u043d\u043a\u043e\u0432\u0441\u043a\u0438\u0445 \u0432\u043a\u043b\u0430\u0434\u043e\u0432 \u0443\u0447\u0438\u0442\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e \u043e\u0442 \u044d\u043c\u0438\u0441\u0441\u0438\u0438 \u0438 \u0441\u0436\u0438\u0433\u0430\u043d\u0438\u044f. \u041f\u043e\u0434\u043e\u0437\u0440\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0435 \u0441\u0434\u0435\u043b\u043a\u0438 (flagged) \u043d\u0435 \u0432\u043b\u0438\u044f\u044e\u0442 \u043d\u0430 \u043c\u0435\u0434\u0438\u0430\u043d\u043d\u044b\u0435 \u0433\u0440\u0430\u0444\u0438\u043a\u0438 \u0440\u044b\u043d\u043a\u0430.</p>';
 }
 
-/* ---------- \u0432\u044b\u0434\u0430\u0447\u0430 \u0441\u0435\u0431\u0435 ---------- */
+/* ---------- \u0432\u044b\u0434\u0430\u0447\u0430 \u0441\u0435\u0431\u0435 + \u00ab\u041d\u043e\u043c\u0435\u0440 \u0441\u0435\u0431\u0435\u00bb 2.6.5 ---------- */
+let apF={c:'ru',text:'',b:'',eu:'D',city:'B',letters:'',digits:'',m:0,w:1,f:'',pt:''};
+const AP_HINTS={
+  ru:'\u0424\u043e\u0440\u043c\u0430\u0442 \u0420\u0424: \u0431\u0443\u043a\u0432\u0430, 3 \u0446\u0438\u0444\u0440\u044b, 2 \u0431\u0443\u043a\u0432\u044b \u0438 \u0440\u0435\u0433\u0438\u043e\u043d (2\u20133 \u0446\u0438\u0444\u0440\u044b). \u0414\u043e\u043f\u0443\u0441\u0442\u0438\u043c\u044b \u0431\u0443\u043a\u0432\u044b \u0410 \u0412 \u0415 \u041a \u041c \u041d \u041e \u0420 \u0421 \u0422 \u0423 \u0425 \u00b7 \u043f\u0440\u0438\u043c\u0435\u0440: \u0410 777 \u0410\u0410 777',
+  ua:'\u0424\u043e\u0440\u043c\u0430\u0442 \u0423\u043a\u0440\u0430\u0438\u043d\u044b: 2 \u0431\u0443\u043a\u0432\u044b \u043e\u0431\u043b\u0430\u0441\u0442\u0438, 4 \u0446\u0438\u0444\u0440\u044b, 2 \u0431\u0443\u043a\u0432\u044b \u0441\u0435\u0440\u0438\u0438 \u00b7 \u043f\u0440\u0438\u043c\u0435\u0440: AA 7777 AA',
+  kz:'\u0424\u043e\u0440\u043c\u0430\u0442 \u041a\u0430\u0437\u0430\u0445\u0441\u0442\u0430\u043d\u0430: 3 \u0446\u0438\u0444\u0440\u044b, 3 \u0431\u0443\u043a\u0432\u044b (\u0431\u0435\u0437 I, J, Q, W) \u0438 \u0440\u0435\u0433\u0438\u043e\u043d 01\u201320 \u00b7 \u043f\u0440\u0438\u043c\u0435\u0440: 777 AAA 01',
+  us:'\u0424\u043e\u0440\u043c\u0430\u0442 \u0421\u0428\u0410: 3 \u0431\u0443\u043a\u0432\u044b (\u0431\u0435\u0437 I, O, Q), 4 \u0446\u0438\u0444\u0440\u044b \u0438 \u043a\u043e\u0434 \u0448\u0442\u0430\u0442\u0430 \u00b7 \u043f\u0440\u0438\u043c\u0435\u0440: ABC 1234 CA',
+  ae:'\u0424\u043e\u0440\u043c\u0430\u0442 \u0414\u0443\u0431\u0430\u044f: 1\u20132 \u043b\u0430\u0442\u0438\u043d\u0441\u043a\u0438\u0435 \u0431\u0443\u043a\u0432\u044b \u043a\u043e\u0434\u0430 \u0438 1\u20135 \u0446\u0438\u0444\u0440 (\u043f\u0435\u0440\u0432\u0430\u044f \u043d\u0435 0) \u00b7 \u043f\u0440\u0438\u043c\u0435\u0440: A 777',
+  sp:'\u041e\u0441\u043e\u0431\u044b\u0439 \u043d\u043e\u043c\u0435\u0440: \u043f\u0440\u043e\u0438\u0437\u0432\u043e\u043b\u044c\u043d\u044b\u0439 \u0442\u0435\u043a\u0441\u0442 \u0434\u043e 12 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432 \u0438 \u0431\u0430\u0437\u043e\u0432\u0430\u044f \u0446\u0435\u043d\u0430 \u0432 \u043c\u043e\u043d\u0435\u0442\u0430\u0445',
+  'eu:D':'\u0413\u0435\u0440\u043c\u0430\u043d\u0438\u044f (D): \u0432\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0433\u043e\u0440\u043e\u0434, \u0432\u0432\u0435\u0434\u0438\u0442\u0435 1\u20132 \u0431\u0443\u043a\u0432\u044b \u0441\u0435\u0440\u0438\u0438 (\u0431\u0435\u0437 Q) \u0438 1\u20134 \u0446\u0438\u0444\u0440\u044b \u0431\u0435\u0437 \u0432\u0435\u0434\u0443\u0449\u0435\u0433\u043e \u043d\u0443\u043b\u044f \u00b7 \u043f\u0440\u0438\u043c\u0435\u0440: B \u00b7 AB \u00b7 777',
+  'eu:F':'\u0424\u0440\u0430\u043d\u0446\u0438\u044f (F): 4 \u0431\u0443\u043a\u0432\u044b (2 \u0434\u043e \u0438 2 \u043f\u043e\u0441\u043b\u0435 \u0446\u0438\u0444\u0440, \u0431\u0435\u0437 I, O, U) \u0438 3 \u0446\u0438\u0444\u0440\u044b \u00b7 \u043f\u0440\u0438\u043c\u0435\u0440: ABCD \u0438 777 \u2192 AB-777-CD',
+  'eu:I':'\u0418\u0442\u0430\u043b\u0438\u044f (I): 4 \u0431\u0443\u043a\u0432\u044b (2 \u0434\u043e \u0438 2 \u043f\u043e\u0441\u043b\u0435 \u0446\u0438\u0444\u0440, \u0431\u0435\u0437 I, O, U) \u0438 3 \u0446\u0438\u0444\u0440\u044b \u00b7 \u043f\u0440\u0438\u043c\u0435\u0440: AB777CD',
+  'eu:E':'\u0418\u0441\u043f\u0430\u043d\u0438\u044f (E): 4 \u0446\u0438\u0444\u0440\u044b \u0438 3 \u0441\u043e\u0433\u043b\u0430\u0441\u043d\u044b\u0435 \u0431\u0443\u043a\u0432\u044b (\u0431\u0435\u0437 \u0433\u043b\u0430\u0441\u043d\u044b\u0445 A, E, I, O, U \u0438 Q) \u00b7 \u043f\u0440\u0438\u043c\u0435\u0440: 7777 \u0438 BCD'
+};
+const AP_PH={ru:'\u0410 777 \u0410\u0410 777',ua:'AA 7777 AA',kz:'777 AAA 01',us:'ABC 1234 CA',ae:'A 777',sp:'\u042d\u041c\u041e\u0426\u0418\u0418 777'};
+const RU_CYR_MAP={A:'\u0410',B:'\u0412',E:'\u0415',K:'\u041a',M:'\u041c',H:'\u041d',O:'\u041e',P:'\u0420',C:'\u0421',T:'\u0422',Y:'\u0423',X:'\u0425'};
+function maskPlateText(c,raw){
+  if(c==='sp')return String(raw||'').toUpperCase().replace(/[^0-9A-Z\u0410-\u042f\u0401\- ]/gi,'').slice(0,12);
+  const s=String(raw||'').toUpperCase().replace(/[\s\-\u00b7.]+/g,'');
+  if(c==='ru'){
+    const u=s.replace(/[ABEKMHOPCTYX]/g,ch=>RU_CYR_MAP[ch]).slice(0,9);
+    const m=u.match(/^([\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425])(\d{0,3})([\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425]{0,2})(\d{0,3})$/);
+    if(!m)return u;
+    return[m[1],m[2],m[3],m[4]].filter(Boolean).join(' ');
+  }
+  const lat=s.replace(/[\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425\u0418\u0406]/g,ch=>L.LOOK_LAT[ch]||ch);
+  if(c==='ua'){
+    const u=lat.slice(0,8),m=u.match(/^([A-Z]{0,2})(\d{0,4})([A-Z]{0,2})$/);
+    return m?[m[1],m[2],m[3]].filter(Boolean).join(' '):u;
+  }
+  if(c==='kz'){
+    const u=lat.slice(0,8),m=u.match(/^(\d{0,3})([A-Z]{0,3})(\d{0,2})$/);
+    return m?[m[1],m[2],m[3]].filter(Boolean).join(' '):u;
+  }
+  if(c==='us'){
+    const u=lat.slice(0,9),m=u.match(/^([A-Z]{0,3})(\d{0,4})([A-Z]{0,2})$/);
+    return m?[m[1],m[2],m[3]].filter(Boolean).join(' '):u;
+  }
+  if(c==='ae'){
+    const u=lat.slice(0,7),m=u.match(/^([A-Z]{0,2})(\d{0,5})$/);
+    return m?[m[1],m[2]].filter(Boolean).join(' '):u;
+  }
+  return lat.slice(0,12);
+}
 function admSelf(){
+  const isEu=apF.c==='eu',isSp=apF.c==='sp',isDe=isEu&&apF.eu==='D';
+  const hint=AP_HINTS[isEu?'eu:'+apF.eu:apF.c]||AP_HINTS.ru;
+  const letMax=apF.eu==='D'?2:apF.eu==='E'?3:4,digMax=apF.eu==='D'||apF.eu==='E'?4:3;
+  const letPh=apF.eu==='D'?'AB (1\u20132 \u0431\u0443\u043a\u0432\u044b)':apF.eu==='E'?'BCD (3 \u0441\u043e\u0433\u043b.)':'ABCD (4 \u0431\u0443\u043a\u0432\u044b)';
+  const digPh=apF.eu==='D'?'777 (1\u20134 \u0446\u0438\u0444\u0440\u044b)':apF.eu==='E'?'7777 (4 \u0446\u0438\u0444\u0440\u044b)':'777 (3 \u0446\u0438\u0444\u0440\u044b)';
   return'<div class="card p" style="display:grid;gap:10px">'+
     '<div class="rowf"><input class="inp num" id="as-coin" inputmode="numeric" placeholder="\u041c\u043e\u043d\u0435\u0442\u044b"><button class="btn md" data-act="admSelf" data-a="admCoin" data-i="as-coin" style="flex:none">\u0412\u044b\u0434\u0430\u0442\u044c</button></div>'+
     '<div class="rowf"><input class="inp num" id="as-key" inputmode="numeric" placeholder="\u041a\u043b\u044e\u0447\u0438"><button class="btn md" data-act="admSelf" data-a="admKey" data-i="as-key" style="flex:none">\u0412\u044b\u0434\u0430\u0442\u044c</button></div>'+
     '<div class="rowf"><input class="inp num" id="as-lvl" inputmode="numeric" placeholder="\u0423\u0440\u043e\u0432\u0435\u043d\u044c \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430 0\u2013100"><button class="btn md" data-act="admLvl" style="flex:none">\u0417\u0430\u0434\u0430\u0442\u044c</button></div>'+
     '<button class="btn md wide" data-act="admPrem">'+(L.isPrem(S,now())?'\u0412\u044b\u043a\u043b\u044e\u0447\u0438\u0442\u044c Premium':'\u0412\u043a\u043b\u044e\u0447\u0438\u0442\u044c Premium \u0434\u043e \u043a\u043e\u043d\u0446\u0430 \u0441\u0435\u0437\u043e\u043d\u0430')+'</button></div>'+
     '<div class="sec">\u041d\u043e\u043c\u0435\u0440 \u0441\u0435\u0431\u0435</div><div class="card p" style="display:grid;gap:10px">'+
-    '<div class="rowf"><select class="inp" id="ap-c" data-on="apPrev">'+COUNTRIES.map(c=>'<option value="'+c+'">'+CN_SHORT[c]+'</option>').join('')+'<option value="sp">\u041e\u0441\u043e\u0431\u044b\u0439</option></select><input class="inp" id="ap-t" placeholder="\u0410777\u0410\u0410777" data-on="apPrev"></div>'+
-    '<input class="inp num hidden" id="ap-b" inputmode="numeric" placeholder="\u0426\u0435\u043d\u0430 \u043e\u0441\u043e\u0431\u043e\u0433\u043e \u043d\u043e\u043c\u0435\u0440\u0430, \u043c\u043e\u043d\u0435\u0442" data-on="apPrev">'+
-    '<div class="rowf"><select class="inp" id="ap-m" data-on="apPrev">'+MATS.map((m,i)=>'<option value="'+i+'">'+m.n+'</option>').join('')+'</select><select class="inp" id="ap-w" data-on="apPrev">'+FONTS.map((f,i)=>'<option value="'+i+'"'+(i===1?' selected':'')+'>'+f.n+'</option>').join('')+'</select></div>'+
-    '<div class="rowf"><input class="inp num" id="ap-f" inputmode="decimal" placeholder="\u0418\u0437\u043d\u043e\u0441 0\u20131, \u043d\u0430\u043f\u0440. 0,02" data-on="apPrev"><input class="inp num" id="ap-pt" inputmode="numeric" placeholder="\u041f\u0430\u0442\u0442\u0435\u0440\u043d 0\u20131000" data-on="apPrev"></div>'+
-    '<div id="ap-prev" class="muted" style="font-size:14px">\u0424\u043e\u0440\u043c\u0430\u0442\u044b: \u0420\u0424 \u0410777\u0410\u0410777 \u00b7 UA AA7777AA \u00b7 KZ 777AAA01 \u00b7 \u0421\u0428\u0410 ABC1234CA \u00b7 EU: D M AB 1234 / F AB123CD / E 1234BCD \u00b7 \u0414\u0443\u0431\u0430\u0439 A12345</div>'+
-    '<button class="btn pri md wide" data-act="admPlate">\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0432 \u0438\u043d\u0432\u0435\u043d\u0442\u0430\u0440\u044c</button></div>'+
+      '<div class="rowf">'+
+        '<select class="inp" id="ap-c" data-on="apCountry">'+COUNTRIES.map(c=>'<option value="'+c+'"'+(apF.c===c?' selected':'')+'>'+COUNTRY[c].n+' ('+CN_SHORT[c]+')</option>').join('')+'<option value="sp"'+(isSp?' selected':'')+'>\u041e\u0441\u043e\u0431\u044b\u0439 \u043d\u043e\u043c\u0435\u0440</option></select>'+
+        (isEu?'<select class="inp" id="ap-eu" data-on="apEu">'+L.EU_REG.map(r=>'<option value="'+r[0]+'"'+(apF.eu===r[0]?' selected':'')+'>'+r[0]+' \u2014 '+r[1]+'</option>').join('')+'</select>':'')+
+      '</div>'+
+      '<div id="ap-hint" class="ap-hint">'+esc(hint)+'</div>'+
+      (isEu?
+        (isDe?'<div class="field" style="margin:0"><label for="ap-city">\u0413\u043e\u0440\u043e\u0434 \u0413\u0435\u0440\u043c\u0430\u043d\u0438\u0438</label><select class="inp" id="ap-city" data-on="apEuField">'+L.DE_CITY.map(ct=>'<option value="'+ct[0]+'"'+(apF.city===ct[0]?' selected':'')+'>'+ct[0]+' \u2014 '+ct[1]+'</option>').join('')+'</select></div>':'')+
+        '<div class="rowf">'+
+          '<div class="field" style="margin:0"><label for="ap-let">\u0411\u0443\u043a\u0432\u044b</label><input class="inp" id="ap-let" maxlength="'+letMax+'" autocapitalize="characters" placeholder="'+esc(letPh)+'" value="'+esc(apF.letters)+'" data-on="apEuLet"></div>'+
+          '<div class="field" style="margin:0"><label for="ap-dig">\u0426\u0438\u0444\u0440\u044b</label><input class="inp num" id="ap-dig" maxlength="'+digMax+'" inputmode="numeric" placeholder="'+esc(digPh)+'" value="'+esc(apF.digits)+'" data-on="apEuDig"></div>'+
+        '</div>'
+      :
+        '<input class="inp" id="ap-t" autocapitalize="characters" placeholder="'+esc(AP_PH[apF.c]||'')+'" value="'+esc(apF.text)+'" data-on="apMask">'
+      )+
+      (isSp?'<input class="inp num" id="ap-b" inputmode="numeric" placeholder="\u0411\u0430\u0437\u043e\u0432\u0430\u044f \u0446\u0435\u043d\u0430 \u043e\u0441\u043e\u0431\u043e\u0433\u043e \u043d\u043e\u043c\u0435\u0440\u0430, \u043c\u043e\u043d\u0435\u0442" value="'+esc(apF.b)+'" data-on="apField">':'')+
+      '<div class="rowf"><select class="inp" id="ap-m" data-on="apField">'+MATS.map((m,i)=>'<option value="'+i+'"'+(apF.m===i?' selected':'')+'>'+m.n+'</option>').join('')+'</select><select class="inp" id="ap-w" data-on="apField">'+FONTS.map((f,i)=>'<option value="'+i+'"'+(apF.w===i?' selected':'')+'>'+f.n+'</option>').join('')+'</select></div>'+
+      '<div class="rowf"><input class="inp num" id="ap-f" inputmode="decimal" placeholder="\u0418\u0437\u043d\u043e\u0441 0\u20131" value="'+esc(apF.f)+'" data-on="apField"><input class="inp num" id="ap-pt" inputmode="numeric" placeholder="\u041f\u0430\u0442\u0442\u0435\u0440\u043d 0\u2013999" value="'+esc(apF.pt)+'" data-on="apField"></div>'+
+      '<div id="ap-err" class="ap-err hidden" role="alert"></div>'+
+      '<div id="ap-prev" class="ap-prev"></div>'+
+      '<button class="btn pri md wide" id="ap-go" data-act="admPlate">\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0432 \u0438\u043d\u0432\u0435\u043d\u0442\u0430\u0440\u044c</button>'+
+    '</div>'+
     '<div class="sec">\u0421\u043a\u0438\u043d \u0438\u043b\u0438 \u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0430 \u0441\u0435\u0431\u0435</div><div class="card p rowf"><select class="inp" id="ask-v">'+Object.keys(SKINS).filter(k=>!SKINS[k].free).map(k=>'<option value="'+k+'">\u0421\u043a\u0438\u043d: '+esc(SKINS[k].n)+' ('+(k.startsWith('car')?'\u043c\u0430\u0448\u0438\u043d\u0430':'\u043f\u0438\u0442\u0431\u0430\u0439\u043a')+')</option>').join('')+Object.keys(STICKERS).filter(k=>STICKERS[k].col!=='limited').map(k=>'<option value="'+k+'">\u041d\u0430\u043a\u043b\u0435\u0439\u043a\u0430: '+esc(STICKERS[k].n)+'</option>').join('')+'</select><button class="btn md" data-act="admSkin" style="flex:none">\u0412\u044b\u0434\u0430\u0442\u044c</button></div>';
 }
 ACT.admSelf=el=>run(el.dataset.a,{n:nval(el.dataset.i)},{btn:el});
 ACT.admLvl=el=>run('admLvl',{l:nval('as-lvl')},{btn:el});
 ACT.admPrem=el=>run('admPrem',{},{btn:el});
 ACT.admSkin=el=>run('admSkin',{v:val('ask-v')},{btn:el});
-function apItem(){
-  const c=val('ap-c');const sp=c==='sp';$('ap-b').classList.toggle('hidden',!sp);
-  const pl=sp?L.cleanPlate({c:'sp',t:val('ap-t'),b:nval('ap-b')}):L.parsePlateInput(c,val('ap-t'));if(!pl)return null;
-  const f=val('ap-f')===''?.05:+String(val('ap-f')).replace(',','.');
-  return Object.assign({pl},L.cleanItemFields({m:+val('ap-m'),f,pt:nval('ap-pt'),w:+val('ap-w')}));
+
+function apSyncFields(){
+  if($('ap-m'))apF.m=+$('ap-m').value;
+  if($('ap-w'))apF.w=+$('ap-w').value;
+  if($('ap-f'))apF.f=$('ap-f').value.trim();
+  if($('ap-pt'))apF.pt=$('ap-pt').value.trim();
+  if($('ap-b'))apF.b=$('ap-b').value.trim();
+  if($('ap-city'))apF.city=$('ap-city').value;
 }
-ON.apPrev=()=>{const it=apItem();const b=$('ap-prev');if(!b)return;b.innerHTML=it?'<div style="max-width:280px">'+plateHTML(it)+'</div><div style="margin-top:6px;color:var(--text)" class="num">'+fmt(appraise(it).price)+'</div>':'\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043d\u043e\u043c\u0435\u0440'};
-ON.apPrevChange=ON.apPrev;
-ACT.admPlate=el=>{const c=val('ap-c');run('admPlate',{c,text:val('ap-t'),b:nval('ap-b'),m:+val('ap-m'),w:+val('ap-w'),f:val('ap-f')===''?'':+String(val('ap-f')).replace(',','.'),pt:nval('ap-pt')},{btn:el})};
+function apValidate(){
+  apSyncFields();
+  const chk=L.checkPlateInput(apF.c,{text:apF.text,b:numIn(apF.b),eu:apF.eu,city:apF.city,letters:apF.letters,digits:apF.digits});
+  if(apF.f!==''){
+    const fv=+apF.f.replace(',','.');
+    if(!Number.isFinite(fv)||fv<0||fv>1)return{ok:false,err:'\u0418\u0437\u043d\u043e\u0441 \u0434\u043e\u043b\u0436\u0435\u043d \u0431\u044b\u0442\u044c \u0447\u0438\u0441\u043b\u043e\u043c \u043e\u0442 0 \u0434\u043e 1 (\u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440, 0,02)'};
+  }
+  if(apF.pt!==''){
+    const pv=+apF.pt;
+    if(!Number.isInteger(pv)||pv<0||pv>1000)return{ok:false,err:'\u041f\u0430\u0442\u0442\u0435\u0440\u043d \u2014 \u0446\u0435\u043b\u043e\u0435 \u0447\u0438\u0441\u043b\u043e \u043e\u0442 0 \u0434\u043e 1000'};
+  }
+  if(!chk.ok)return chk;
+  const fv=apF.f===''?.05:+apF.f.replace(',','.');
+  const pv=apF.pt===''?0:+apF.pt;
+  const it=Object.assign({pl:chk.pl},L.cleanItemFields({m:apF.m,f:fv,pt:pv,w:apF.w}));
+  return{ok:true,it,chk};
+}
+function apRefresh(){
+  const res=apValidate();
+  const errEl=$('ap-err'),prevEl=$('ap-prev'),btn=$('ap-go');
+  if(!errEl||!prevEl)return;
+  if(!res.ok){
+    if(res.err){errEl.textContent=res.err;errEl.classList.remove('hidden')}
+    else errEl.classList.add('hidden');
+    prevEl.innerHTML='<span class="muted">\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043d\u043e\u043c\u0435\u0440 \u043f\u043e \u043f\u043e\u0434\u0441\u043a\u0430\u0437\u043a\u0435 \u0432\u044b\u0448\u0435 \u2014 \u0437\u0434\u0435\u0441\u044c \u0441\u0440\u0430\u0437\u0443 \u043f\u043e\u044f\u0432\u044f\u0442\u0441\u044f \u0437\u043d\u0430\u043a \u0438 \u0435\u0433\u043e \u043e\u0446\u0435\u043d\u043a\u0430</span>';
+    if(btn)btn.classList.toggle('off',!!res.err);
+    return;
+  }
+  errEl.classList.add('hidden');
+  if(btn)btn.classList.remove('off');
+  const pr=appraise(res.it).price,bl=Math.max(1,Math.round(pr/200));
+  prevEl.innerHTML='<div style="max-width:268px">'+plateHTML(res.it)+'</div><div style="margin-top:8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><b class="num" style="font-size:17px;color:var(--text)">'+fmt(pr)+'</b><span class="muted num" style="font-size:13px">\u00b7 \u043e\u0446\u0435\u043d\u043a\u0430 \u0440\u044b\u043d\u043a\u0430 \u2248 '+fmtN(bl)+' \u0431\u043b.</span></div>';
+}
+ON.apCountryChange=el=>{apF.c=el.value;apF.text='';Page.renderTop()};
+ON.apEuChange=el=>{apF.eu=el.value;apF.letters='';apF.digits='';Page.renderTop()};
+ON.apEuFieldChange=()=>{apRefresh()};
+ON.apMask=el=>{
+  const masked=maskPlateText(apF.c,el.value);
+  apF.text=masked;
+  if(el.value!==masked)el.value=masked;
+  apRefresh();
+};
+ON.apEuLet=el=>{
+  const s=String(el.value||'').toUpperCase().replace(/[\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425\u0418\u0406]/g,ch=>L.LOOK_LAT[ch]||ch).replace(/[^A-Z]/g,'').slice(0,apF.eu==='D'?2:apF.eu==='E'?3:4);
+  apF.letters=s;if(el.value!==s)el.value=s;
+  apRefresh();
+};
+ON.apEuDig=el=>{
+  const s=String(el.value||'').replace(/\D/g,'').slice(0,apF.eu==='D'||apF.eu==='E'?4:3);
+  apF.digits=s;if(el.value!==s)el.value=s;
+  apRefresh();
+};
+ON.apField=()=>apRefresh();
+ON.apFieldChange=()=>apRefresh();
+ACT.admPlate=el=>{
+  const res=apValidate();
+  if(!res.ok){
+    const msg=res.err||'\u0417\u0430\u043f\u043e\u043b\u043d\u0438\u0442\u0435 \u043d\u043e\u043c\u0435\u0440 \u043f\u043e \u043f\u043e\u0434\u0441\u043a\u0430\u0437\u043a\u0435 \u0444\u043e\u0440\u043c\u0430\u0442\u0430';
+    const errEl=$('ap-err');if(errEl){errEl.textContent=msg;errEl.classList.remove('hidden')}
+    toast(msg,'err');Haptic.err();return;
+  }
+  const fv=apF.f===''?'':+apF.f.replace(',','.');
+  const pv=apF.pt===''?0:+apF.pt;
+  const payload={c:apF.c,m:apF.m,w:apF.w,f:fv,pt:pv};
+  if(apF.c==='eu')Object.assign(payload,{eu:apF.eu,city:apF.city,letters:apF.letters,digits:apF.digits,text:res.chk.text});
+  else if(apF.c==='sp')Object.assign(payload,{text:apF.text,b:numIn(apF.b)});
+  else payload.text=res.chk.text||apF.text;
+  run('admPlate',payload,{btn:el});
+};
 
 /* ---------- \u043f\u043e\u0434\u0430\u0440\u043a\u0438 ---------- */
 function admGift(){

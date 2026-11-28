@@ -1,4 +1,4 @@
-/* Vybivanie nomerov 2.6.4: shared game logic */
+/* Vybivanie nomerov 2.6.5: shared game logic */
 (function(root){
 root.L=(function(){
 'use strict';
@@ -304,10 +304,14 @@ function caseRoll(c,tier,reg,kmax){
   return rollItem(best.pl,(t.mwc&&t.mwc[c])||t.mw);
 }
 
-/* ---------- \u0432\u0432\u043e\u0434 \u043d\u043e\u043c\u0435\u0440\u0430 \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u043e\u043c ---------- */
+/* ---------- \u0432\u0432\u043e\u0434 \u043d\u043e\u043c\u0435\u0440\u0430 \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u043e\u043c \u0438 \u043f\u043e\u0438\u0441\u043a ---------- */
 const LAT={'\u0410':'A','\u0412':'B','\u0415':'E','\u041a':'K','\u041c':'M','\u041d':'H','\u041e':'O','\u0420':'P','\u0421':'C','\u0422':'T','\u0423':'Y','\u0425':'X'};
+const LOOK_LAT=Object.assign({'\u0418':'I','\u0406':'I'},LAT);
 const CYR={A:'\u0410',B:'\u0412',E:'\u0415',K:'\u041a',M:'\u041c',H:'\u041d',O:'\u041e',P:'\u0420',C:'\u0421',T:'\u0422',Y:'\u0423',X:'\u0425'};
 const toLat=s=>String(s).toUpperCase().replace(/[\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425]/g,c=>LAT[c]).replace(/[^A-Z0-9]/g,'');
+function normPlateSearch(s){
+  return String(s==null?'':s).toUpperCase().replace(/[\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425\u0418\u0406]/g,c=>LOOK_LAT[c]).replace(/[^A-Z0-9\u0410-\u042f\u0401]/g,'');
+}
 const has=(set,s)=>[...s].every(x=>set.includes(x));
 function cleanPlate(o){
   if(!o||typeof o!=='object')return null;
@@ -345,11 +349,95 @@ function parsePlateInput(c,str){
     // \u0444\u043e\u0440\u043c\u0430\u0442 \u0432\u0432\u043e\u0434\u0430: \u0441\u0442\u0440\u0430\u043d\u0430 \u043f\u0435\u0440\u0432\u043e\u0439 \u0431\u0443\u043a\u0432\u043e\u0439: D M AB 1234 / F AB123CD / I AB123CD / E 1234BCD
     let m=s.match(/^E(\d{4})([A-Z]{3})$/);if(m)return cleanPlate({c,p:'',d:m[1],s:m[2],r:'E'});
     m=s.match(/^([FI])([A-Z]{2})(\d{3})([A-Z]{2})$/);if(m)return cleanPlate({c,p:m[2],d:m[3],s:m[4],r:m[1]});
-    const raw=String(str||'').toUpperCase().trim().split(/[\s\-]+/);
+    const raw=String(str||'').toUpperCase().replace(/[\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425]/g,ch=>LAT[ch]).trim().split(/[\s\-]+/);
     if(raw[0]==='D'&&raw.length===4)return cleanPlate({c,p:raw[1],s:raw[2],d:raw[3],r:'D'});
+    if(raw[0]==='D'&&raw.length===3){const m2=raw[2].match(/^([A-Z]{1,2})(\d{1,4})$/);if(m2)return cleanPlate({c,p:raw[1],s:m2[1],d:m2[2],r:'D'})}
     return null;
   }
   return null;
+}
+function checkPlateInput(c,inp){
+  const v=inp&&typeof inp==='object'?inp:{text:inp};
+  if(c==='sp'){
+    const raw=String(v.text||'').trim();if(!raw)return{ok:false,empty:true,err:'\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0442\u0435\u043a\u0441\u0442 \u043e\u0441\u043e\u0431\u043e\u0433\u043e \u043d\u043e\u043c\u0435\u0440\u0430 (\u0434\u043e 12 \u0437\u043d\u0430\u043a\u043e\u0432)'};
+    const t=raw.replace(/[^0-9A-Z\u0410-\u042f\u0401\- ]/gi,'').toUpperCase().trim().slice(0,12);
+    if(!t)return{ok:false,err:'\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 \u0431\u0443\u043a\u0432\u044b, \u0446\u0438\u0444\u0440\u044b, \u043f\u0440\u043e\u0431\u0435\u043b \u0438\u043b\u0438 \u0434\u0435\u0444\u0438\u0441'};
+    const b=Math.round(+v.b||0);if(!(b>0&&b<=1e10))return{ok:false,err:'\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u0431\u0430\u0437\u043e\u0432\u0443\u044e \u0446\u0435\u043d\u0443 \u043e\u0442 1 \u0434\u043e 10 000 000 000 \u043c\u043e\u043d\u0435\u0442'};
+    const pl=cleanPlate({c:'sp',t,b});return pl?{ok:true,pl,text:t}:{ok:false,err:'\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u0442\u0435\u043a\u0441\u0442 \u0438 \u0446\u0435\u043d\u0443 \u043e\u0441\u043e\u0431\u043e\u0433\u043e \u043d\u043e\u043c\u0435\u0440\u0430'};
+  }
+  if(c==='eu'){
+    if(!v.letters&&!v.digits&&v.text){const pl0=parsePlateInput('eu',v.text);return pl0?{ok:true,pl:pl0,text:String(v.text).trim()}:{ok:false,err:'\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043f\u043e\u043b\u044f \u0435\u0432\u0440\u043e\u043f\u0435\u0439\u0441\u043a\u043e\u0433\u043e \u043d\u043e\u043c\u0435\u0440\u0430'}}
+    const r=RMAP.eu[v.eu]?v.eu:'D';
+    const letRaw=toLat(v.letters||''),dig=String(v.digits||'').replace(/\D/g,'');
+    if(!letRaw&&!dig)return{ok:false,empty:true,err:''};
+    if(r==='D'){
+      const city=toLat(v.city||'B');if(!DEMAP[city])return{ok:false,err:'\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0433\u043e\u0440\u043e\u0434 \u0413\u0435\u0440\u043c\u0430\u043d\u0438\u0438 (B, M, HH, F\u2026)'};
+      if(!letRaw)return{ok:false,err:'\u0412\u0432\u0435\u0434\u0438\u0442\u0435 1\u20132 \u0431\u0443\u043a\u0432\u044b \u0441\u0435\u0440\u0438\u0438 (\u0431\u0435\u0437 Q), \u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440 AB'};
+      if(letRaw.length>2||!has(DE_LET,letRaw))return{ok:false,err:'\u0412 \u0441\u0435\u0440\u0438\u0438 \u0413\u0435\u0440\u043c\u0430\u043d\u0438\u0438 1\u20132 \u0431\u0443\u043a\u0432\u044b \u0431\u0435\u0437 Q'};
+      if(!dig)return{ok:false,err:'\u0412\u0432\u0435\u0434\u0438\u0442\u0435 1\u20134 \u0446\u0438\u0444\u0440\u044b \u0431\u0435\u0437 \u0432\u0435\u0434\u0443\u0449\u0435\u0433\u043e \u043d\u0443\u043b\u044f'};
+      if(dig.length>4||dig[0]==='0')return{ok:false,err:'\u0412 \u0413\u0435\u0440\u043c\u0430\u043d\u0438\u0438 \u043e\u0442 1 \u0434\u043e 4 \u0446\u0438\u0444\u0440, \u043f\u0435\u0440\u0432\u0430\u044f \u0446\u0438\u0444\u0440\u0430 \u043d\u0435 0'};
+      const pl=cleanPlate({c:'eu',r:'D',p:city,s:letRaw,d:dig});
+      return pl?{ok:true,pl,text:'D '+city+' '+letRaw+' '+dig}:{ok:false,err:'\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043f\u043e\u043b\u044f \u043d\u043e\u043c\u0435\u0440\u0430 \u0413\u0435\u0440\u043c\u0430\u043d\u0438\u0438'};
+    }
+    if(r==='E'){
+      if(dig.length!==4||/^0+$/.test(dig))return{ok:false,err:'\u0412 \u0418\u0441\u043f\u0430\u043d\u0438\u0438 \u0440\u043e\u0432\u043d\u043e 4 \u0446\u0438\u0444\u0440\u044b (0001\u20139999)'};
+      if(letRaw.length!==3)return{ok:false,err:'\u0412 \u0418\u0441\u043f\u0430\u043d\u0438\u0438 \u0440\u043e\u0432\u043d\u043e 3 \u0441\u043e\u0433\u043b\u0430\u0441\u043d\u044b\u0435 \u0431\u0443\u043a\u0432\u044b, \u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440 BCD'};
+      if(!has(ES_LET,letRaw))return{ok:false,err:'\u0412 \u0438\u0441\u043f\u0430\u043d\u0441\u043a\u0438\u0445 \u043d\u043e\u043c\u0435\u0440\u0430\u0445 \u043d\u0435\u0442 \u0433\u043b\u0430\u0441\u043d\u044b\u0445 (A, E, I, O, U) \u0438 \u0431\u0443\u043a\u0432\u044b Q'};
+      const pl=cleanPlate({c:'eu',r:'E',p:'',d:dig,s:letRaw});
+      return pl?{ok:true,pl,text:'E '+dig+letRaw}:{ok:false,err:'\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043f\u043e\u043b\u044f \u043d\u043e\u043c\u0435\u0440\u0430 \u0418\u0441\u043f\u0430\u043d\u0438\u0438'};
+    }
+    if(letRaw.length!==4)return{ok:false,err:'\u0412\u0432\u0435\u0434\u0438\u0442\u0435 4 \u0431\u0443\u043a\u0432\u044b (2 \u0434\u043e \u0438 2 \u043f\u043e\u0441\u043b\u0435 \u0446\u0438\u0444\u0440), \u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440 AB CD'};
+    if(!has(FR_LET,letRaw))return{ok:false,err:'\u0412\u043e \u0424\u0440\u0430\u043d\u0446\u0438\u0438 \u0438 \u0418\u0442\u0430\u043b\u0438\u0438 \u043d\u0435 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u044e\u0442\u0441\u044f \u0431\u0443\u043a\u0432\u044b I, O, U'};
+    if(dig.length!==3||/^0+$/.test(dig))return{ok:false,err:'\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0440\u043e\u0432\u043d\u043e 3 \u0446\u0438\u0444\u0440\u044b (001\u2013999)'};
+    const p=letRaw.slice(0,2),s=letRaw.slice(2,4),pl=cleanPlate({c:'eu',r,p,d:dig,s});
+    return pl?{ok:true,pl,text:r+' '+p+dig+s}:{ok:false,err:'\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043f\u043e\u043b\u044f \u043d\u043e\u043c\u0435\u0440\u0430'};
+  }
+  const raw=String(v.text||'').trim();if(!raw)return{ok:false,empty:true,err:''};
+  const compact=raw.toUpperCase().replace(/[\s\-\u00b7.]+/g,'');
+  if(c==='ru'){
+    const ru=compact.replace(/[ABEKMHOPCTYX]/g,ch=>CYR[ch]);
+    const bad=[...ru].find(ch=>!/[0-9\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425]/.test(ch));
+    if(bad)return{ok:false,err:'\u0421\u0438\u043c\u0432\u043e\u043b \u00ab'+bad+'\u00bb \u043d\u0435\u0434\u043e\u043f\u0443\u0441\u0442\u0438\u043c: \u0432 \u0420\u0424 \u0442\u043e\u043b\u044c\u043a\u043e \u0431\u0443\u043a\u0432\u044b \u0410 \u0412 \u0415 \u041a \u041c \u041d \u041e \u0420 \u0421 \u0422 \u0423 \u0425'};
+    const m=ru.match(/^([\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425])(\d{3})([\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425]{2})(\d{2,3})$/);
+    if(!m)return{ok:false,err:'\u0424\u043e\u0440\u043c\u0430\u0442 \u0420\u0424: \u0431\u0443\u043a\u0432\u0430, 3 \u0446\u0438\u0444\u0440\u044b, 2 \u0431\u0443\u043a\u0432\u044b \u0438 \u0440\u0435\u0433\u0438\u043e\u043d (\u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440, \u0410 777 \u0410\u0410 777)'};
+    if(m[2]==='000')return{ok:false,err:'\u0426\u0438\u0444\u0440\u044b \u043d\u043e\u043c\u0435\u0440\u0430 \u043d\u0435 \u043c\u043e\u0433\u0443\u0442 \u0431\u044b\u0442\u044c 000'};
+    if(!RMAP.ru[m[4]])return{ok:false,err:'\u0420\u0435\u0433\u0438\u043e\u043d \u0420\u0424 \u00ab'+m[4]+'\u00bb \u043d\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442 (\u043f\u0440\u0438\u043c\u0435\u0440\u044b: 77, 777, 78, 23, 05)'};
+    const pl=cleanPlate({c:'ru',p:m[1],d:m[2],s:m[3],r:m[4]});return{ok:true,pl,text:m[1]+m[2]+m[3]+m[4]};
+  }
+  const lat=compact.replace(/[\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425\u0418\u0406]/g,ch=>LOOK_LAT[ch]);
+  const badLat=[...lat].find(ch=>!/[0-9A-Z]/.test(ch));
+  if(badLat)return{ok:false,err:'\u0421\u0438\u043c\u0432\u043e\u043b \u00ab'+badLat+'\u00bb \u043d\u0435\u0434\u043e\u043f\u0443\u0441\u0442\u0438\u043c: \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 \u043b\u0430\u0442\u0438\u043d\u0441\u043a\u0438\u0435 \u0431\u0443\u043a\u0432\u044b \u0438 \u0446\u0438\u0444\u0440\u044b'};
+  if(c==='ua'){
+    const m=lat.match(/^([A-Z]{2})(\d{4})([A-Z]{2})$/);
+    if(!m)return{ok:false,err:'\u0424\u043e\u0440\u043c\u0430\u0442 \u0423\u043a\u0440\u0430\u0438\u043d\u044b: 2 \u0431\u0443\u043a\u0432\u044b \u0440\u0435\u0433\u0438\u043e\u043d\u0430, 4 \u0446\u0438\u0444\u0440\u044b, 2 \u0431\u0443\u043a\u0432\u044b \u0441\u0435\u0440\u0438\u0438 (AA 7777 AA)'};
+    if(!RMAP.ua[m[1]])return{ok:false,err:'\u041a\u043e\u0434 \u043e\u0431\u043b\u0430\u0441\u0442\u0438 \u00ab'+m[1]+'\u00bb \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d (\u043f\u0440\u0438\u043c\u0435\u0440\u044b: AA, KA, BH, AX, BC, AE)'};
+    if(m[2]==='0000')return{ok:false,err:'\u0426\u0438\u0444\u0440\u044b \u043d\u043e\u043c\u0435\u0440\u0430 \u043d\u0435 \u043c\u043e\u0433\u0443\u0442 \u0431\u044b\u0442\u044c 0000'};
+    if(!has(UA_LET,m[3]))return{ok:false,err:'\u0412 \u0441\u0435\u0440\u0438\u0438 \u0423\u043a\u0440\u0430\u0438\u043d\u044b \u0434\u043e\u043f\u0443\u0441\u0442\u0438\u043c\u044b \u0442\u043e\u043b\u044c\u043a\u043e \u0431\u0443\u043a\u0432\u044b A B C E H I K M O P T X'};
+    const pl=cleanPlate({c:'ua',p:m[1],d:m[2],s:m[3],r:''});return{ok:true,pl,text:m[1]+m[2]+m[3]};
+  }
+  if(c==='kz'){
+    const m=lat.match(/^(\d{3})([A-Z]{3})(\d{2})$/);
+    if(!m)return{ok:false,err:'\u0424\u043e\u0440\u043c\u0430\u0442 \u041a\u0430\u0437\u0430\u0445\u0441\u0442\u0430\u043d\u0430: 3 \u0446\u0438\u0444\u0440\u044b, 3 \u0431\u0443\u043a\u0432\u044b \u0438 \u0440\u0435\u0433\u0438\u043e\u043d 01\u201320 (777 AAA 01)'};
+    if(m[1]==='000')return{ok:false,err:'\u0426\u0438\u0444\u0440\u044b \u043d\u043e\u043c\u0435\u0440\u0430 \u043d\u0435 \u043c\u043e\u0433\u0443\u0442 \u0431\u044b\u0442\u044c 000'};
+    if(!has(KZ_LET,m[2]))return{ok:false,err:'\u0412 \u041a\u0430\u0437\u0430\u0445\u0441\u0442\u0430\u043d\u0435 \u043d\u0435 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u044e\u0442\u0441\u044f \u0431\u0443\u043a\u0432\u044b I, J, Q, W'};
+    if(!RMAP.kz[m[3]])return{ok:false,err:'\u041a\u043e\u0434 \u0440\u0435\u0433\u0438\u043e\u043d\u0430 \u041a\u0430\u0437\u0430\u0445\u0441\u0442\u0430\u043d\u0430 \u043e\u0442 01 \u0434\u043e 20 (01 \u2014 \u0410\u0441\u0442\u0430\u043d\u0430, 02 \u2014 \u0410\u043b\u043c\u0430\u0442\u044b)'};
+    const pl=cleanPlate({c:'kz',p:'',d:m[1],s:m[2],r:m[3]});return{ok:true,pl,text:m[1]+m[2]+m[3]};
+  }
+  if(c==='us'){
+    const m=lat.match(/^([A-Z]{3})(\d{4})([A-Z]{2})$/);
+    if(!m)return{ok:false,err:'\u0424\u043e\u0440\u043c\u0430\u0442 \u0421\u0428\u0410: 3 \u0431\u0443\u043a\u0432\u044b, 4 \u0446\u0438\u0444\u0440\u044b \u0438 2 \u0431\u0443\u043a\u0432\u044b \u0448\u0442\u0430\u0442\u0430 (ABC 1234 CA)'};
+    if(!has(US_LET,m[1]))return{ok:false,err:'\u0412 \u0431\u0443\u043a\u0432\u0430\u0445 \u0421\u0428\u0410 \u043d\u0435 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u044e\u0442\u0441\u044f I, O, Q'};
+    if(m[2]==='0000')return{ok:false,err:'\u0426\u0438\u0444\u0440\u044b \u043d\u043e\u043c\u0435\u0440\u0430 \u043d\u0435 \u043c\u043e\u0433\u0443\u0442 \u0431\u044b\u0442\u044c 0000'};
+    if(!RMAP.us[m[3]])return{ok:false,err:'\u0428\u0442\u0430\u0442 \u00ab'+m[3]+'\u00bb \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d (\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u044b: '+US_REG.map(x=>x[0]).join(', ')+')'};
+    const pl=cleanPlate({c:'us',p:'',d:m[2],s:m[1],r:m[3]});return{ok:true,pl,text:m[1]+m[2]+m[3]};
+  }
+  if(c==='ae'){
+    const m=lat.replace(/DUBAI$/,'').match(/^([A-Z]{1,2})(\d{1,5})$/);
+    if(!m)return{ok:false,err:'\u0424\u043e\u0440\u043c\u0430\u0442 \u0414\u0443\u0431\u0430\u044f: 1\u20132 \u0431\u0443\u043a\u0432\u044b \u043a\u043e\u0434\u0430 \u0438 1\u20135 \u0446\u0438\u0444\u0440 (\u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440, A 777 \u0438\u043b\u0438 AA 12)'};
+    if(m[2][0]==='0')return{ok:false,err:'\u0412 \u043d\u043e\u043c\u0435\u0440\u0430\u0445 \u0414\u0443\u0431\u0430\u044f \u043f\u0435\u0440\u0432\u0430\u044f \u0446\u0438\u0444\u0440\u0430 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0431\u044b\u0442\u044c 0'};
+    const pl=cleanPlate({c:'ae',p:m[1],d:m[2],s:'',r:'DXB'});return{ok:true,pl,text:m[1]+m[2]};
+  }
+  return{ok:false,err:'\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043d\u043e\u043c\u0435\u0440'};
 }
 // ==/CORE==
 
@@ -497,8 +585,15 @@ const pluralW=(n,a,b,c)=>{n=Math.abs(Math.round(n));const m=n%10,h=n%100;return 
 const fmt=n=>fmtN(n)+' '+pluralW(n,'\u043c\u043e\u043d\u0435\u0442\u0430','\u043c\u043e\u043d\u0435\u0442\u044b','\u043c\u043e\u043d\u0435\u0442');
 const keyN=n=>fmtN(n)+' '+pluralW(n,'\u043a\u043b\u044e\u0447','\u043a\u043b\u044e\u0447\u0430','\u043a\u043b\u044e\u0447\u0435\u0439');
 const pad8=n=>String(Math.max(0,Math.floor(num(n)))).padStart(8,'0');
+function median(a){
+  const s=(Array.isArray(a)?a:[]).map(Number).filter(v=>Number.isFinite(v)&&v>0).sort((x,y)=>x-y);
+  if(!s.length)return 0;
+  const m=s.length>>1;
+  return s.length%2?s[m]:Math.round((s[m-1]+s[m])/2);
+}
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function mskDate(t){return new Date((t||Date.now())+MSK).toISOString().slice(0,10)}
+function mskHour(t){return new Date((t||Date.now())+MSK).toISOString().slice(0,13)}
 function mskMidnight(t){return Date.parse(mskDate(t)+'T00:00:00+03:00')+DAY}
 function dayNum(d){return Math.round(Date.parse(d+'T00:00:00Z')/DAY)}
 function weekId(t){return Math.floor(((t||Date.now())+MSK-4*DAY)/WEEK)}
@@ -1146,14 +1241,14 @@ const ACTIONS={
     if(S.bank.length>=BANK.maxN)fail('\u041c\u043e\u0436\u043d\u043e \u0434\u0435\u0440\u0436\u0430\u0442\u044c \u043d\u0435 \u0431\u043e\u043b\u044c\u0448\u0435 '+BANK.maxN+' \u0432\u043a\u043b\u0430\u0434\u043e\u0432');
     const tot=S.bank.reduce((s,b)=>s+b.a,0);if(tot+a>BANK.cap)fail('\u0412\u043e \u0432\u043a\u043b\u0430\u0434\u0430\u0445 \u043c\u043e\u0436\u043d\u043e \u0434\u0435\u0440\u0436\u0430\u0442\u044c \u0434\u043e '+fmt(BANK.cap));
     needCoins(S,a);S.bal-=a;S.bank.push({id:rid(),a,t:ctx.now,d});quest(S,'bank1',1,false,ctx);
-    return{msg:'\u0412\u043a\u043b\u0430\u0434 \u043e\u0442\u043a\u0440\u044b\u0442: \u0447\u0435\u0440\u0435\u0437 '+d+' \u0434\u043d. \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u0435 '+fmt(Math.floor(a*(1+BANK.rate*d)))};
+    return{msg:'\u0412\u043a\u043b\u0430\u0434 \u043e\u0442\u043a\u0440\u044b\u0442: \u0447\u0435\u0440\u0435\u0437 '+d+' \u0434\u043d. \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u0435 '+fmt(Math.floor(a*(1+BANK.rate*d))),principal:a};
   },
   bankTake(S,p,ctx){
     const i=S.bank.findIndex(b=>b.id===String(p.id));if(i<0)fail('\u0412\u043a\u043b\u0430\u0434 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d');
     const b=S.bank[i];const ready=ctx.now>=b.t+b.d*DAY;
     const pay=ready?Math.floor(b.a*(1+BANK.rate*b.d)):Math.floor(b.a*(1-BANK.pen));
     S.bank.splice(i,1);S.bal+=pay;
-    return{msg:ready?'\u0412\u043a\u043b\u0430\u0434 \u0437\u0430\u043a\u0440\u044b\u0442: +'+fmt(pay):'\u0414\u043e\u0441\u0440\u043e\u0447\u043d\u043e: \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0435\u043d\u043e '+fmt(pay)+' (\u0448\u0442\u0440\u0430\u0444 '+Math.round(BANK.pen*100)+'%)',pay};
+    return{msg:ready?'\u0412\u043a\u043b\u0430\u0434 \u0437\u0430\u043a\u0440\u044b\u0442: +'+fmt(pay):'\u0414\u043e\u0441\u0440\u043e\u0447\u043d\u043e: \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0435\u043d\u043e '+fmt(pay)+' (\u0448\u0442\u0440\u0430\u0444 '+Math.round(BANK.pen*100)+'%)',pay,principal:b.a,interest:ready?pay-b.a:0,penalty:ready?0:b.a-pay};
   },
   // ----- \u0442\u043e\u0442\u0430\u043b\u0438\u0437\u0430\u0442\u043e\u0440 (\u0442\u043e\u043b\u044c\u043a\u043e \u043c\u043e\u043d\u0435\u0442\u044b) -----
   toteNew(S,p,ctx){const d=mskDate(ctx.now);if(S.tote.d!==d){S.tote.d=d;S.tote.n=0}if(!S.tote.card)S.tote.card=toteCard();return{}},
@@ -1224,8 +1319,9 @@ const ACTIONS={
   admPrem(S,p,ctx){needAdm(ctx);S.prem=isPrem(S,ctx.now)?0:SEASON.end;return{msg:isPrem(S,ctx.now)?'Premium \u0432\u043a\u043b\u044e\u0447\u0451\u043d \u0434\u043e \u043a\u043e\u043d\u0446\u0430 \u0441\u0435\u0437\u043e\u043d\u0430':'Premium \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d'}},
   admPlate(S,p,ctx){
     needAdm(ctx);
-    let pl;if(p.c==='sp'){pl=cleanPlate({c:'sp',t:p.text,b:int(p.b)});if(!pl)fail('\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u0442\u0435\u043a\u0441\u0442 \u0438 \u0446\u0435\u043d\u0443 \u043e\u0441\u043e\u0431\u043e\u0433\u043e \u043d\u043e\u043c\u0435\u0440\u0430')}
-    else{pl=parsePlateInput(String(p.c),p.text);if(!pl)fail('\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043d\u043e\u043c\u0435\u0440')}
+    const chk=checkPlateInput(String(p.c||''),p);
+    if(!chk.ok)fail(chk.err||(p.c==='sp'?'\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u0442\u0435\u043a\u0441\u0442 \u0438 \u0446\u0435\u043d\u0443 \u043e\u0441\u043e\u0431\u043e\u0433\u043e \u043d\u043e\u043c\u0435\u0440\u0430':'\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043d\u043e\u043c\u0435\u0440'));
+    const pl=chk.pl;
     const f=cleanItemFields({m:p.m,f:p.f==null||p.f===''?.05:p.f,pt:p.pt,w:p.w});
     const it=addPlate(S,Object.assign({pl},f),'admin',ctx.now);return{msg:'\u041d\u043e\u043c\u0435\u0440 '+plateText(pl)+' \u0432 \u0433\u0430\u0440\u0430\u0436\u0435',item:it};
   },
@@ -1328,6 +1424,6 @@ function checkComment(text){
 }
 // ==/FILTER==
 
-return{get RNG(){return RNG},rnd,pick,seeded,withRng,seq,same,wpick,wIdx,RU_LET,UA_LET,KZ_LET,US_LET,DE_LET,FR_LET,ES_LET,AE_LET,COUNTRY,COUNTRIES,RU_TOP,RU_PLAIN,UA_REG,KZ_REG,US_REG,US_LOOK,EU_REG,DE_CITY,AE_REG,topCodes,RU_REG,REG,RMAP,DEMAP,digitsStr,letters,RULES3,RULES4,RULES_SHORT,RULES_AE,lrun,L3,SERIES_RU,WINGED_D,NO_BONUS_D,WINGED_L,WINGED_AE,LRULES,BASE,MATS,WEARS,FONTS,wearOf,floatMult,BUILTIN_PAT,OV,setOv,getOv,patInfo,genPlate,plateKey,plateText,niceRound,comboOf,APC,appraise,rollItem,MAT_W,AE_B,TIERS,EU_K,REG_AVG,regionPrice,caseRoll,LAT,CYR,toLat,has,cleanPlate,cleanItemFields,parsePlateInput,MSK,BOX_CAP,KEY_COINS,GOLD_RATE,GAME_TOTAL,PAY_GAMES,DAILY_M,SEASON,WEEK_XP,BANK,TOTE,CLICK,FIRE,RUN_KEEP,SKINS,STICKERS,COLLECTIONS,colOf,SKIN_R,STK_R,STK_RANK,SKIN_CASE,STK_CASES,COLORS,WHEELS,KITS,TITLES,PLUS,plusTier,STATUS_N,REF_REW,REF_CAP,INV_REW,REF_LVL,refRewardFor,invRewardFor,refCapFor,refCoinsFor,refBlatFor,invCoinsFor,invBlatFor,SPECIAL,buildPass,PASS,QUESTS,QUEST_XP,num,fmtN,pluralW,fmt,keyN,pad8,hashStr,mskDate,mskMidnight,dayNum,weekId,weekEnd,INVIS,cleanNick,cleanText,newVeh,freeP,fresh,cleanItem,priceItem,keepPrice,PRICE_V,reprice,cleanGive,normalize,seasonOn,level,lvlPct,isPrem,worth,badges,addXp,ensureDaily,quest,questReady,claimable,dayReady,fireAlive,fireCanFix,fireFixAt,rbReady,rbPart,weekOpts,weekTick,rewardText,addPlate,addInv,grant,claimLevel,inbox,buyback,invValue,invBuyback,sellQuick,unmount,STK_MAX,skinKey,glued,stkOf,fixSid,syncSt,takeSkin,stkValue,plateLocked,skinLocked,stkLocked,rollSkin,rollSticker,skinOdds,stickerOdds,gameCaps,winFresh,gameEarned,gameLeft,gameReset,RATE,RATE_Q,scoreCap,TOTE_SKINS,toteCard,toteProbs,UP,upChance,upGoal,upSkinTargets,UP_D,UPIDX,upIndex,lowerBound,upOffers,upStake,shopOffers,ensureShop,shopEnds,GameError,fail,int,rid,needCoins,needKeys,pay,rollOne,BLAT_STYLES,BLAT_SETS,ownLook,hasLook,activeLooks,hasBlatPlate,BLAT_PACKS,marketFunds,spendBlat,ACTIONS,needAdm,act,OPTIMISTIC,LOOK_V,LOOK_T,V,BAD_ROOTS,BAD_GLUED,normFilter,words,hasBad,hasBad1,TLD,LINK_RES,hasLink,checkComment,DAY,WEEK,INV_CAP,BUYBACK,FEE,MAX_LIST,MIN_ASK,MAX_ASK,START_BAL,GAME_WIN,KEY_EVERY,FAV_W,FAV_MAX,RUN_TTL,STICKER_CASE,REF_PREM,INV_PREM,INV_DAYS,FREE,PREM};
+return{get RNG(){return RNG},rnd,pick,seeded,withRng,seq,same,wpick,wIdx,RU_LET,UA_LET,KZ_LET,US_LET,DE_LET,FR_LET,ES_LET,AE_LET,COUNTRY,COUNTRIES,RU_TOP,RU_PLAIN,UA_REG,KZ_REG,US_REG,US_LOOK,EU_REG,DE_CITY,AE_REG,topCodes,RU_REG,REG,RMAP,DEMAP,digitsStr,letters,RULES3,RULES4,RULES_SHORT,RULES_AE,lrun,L3,SERIES_RU,WINGED_D,NO_BONUS_D,WINGED_L,WINGED_AE,LRULES,BASE,MATS,WEARS,FONTS,wearOf,floatMult,BUILTIN_PAT,OV,setOv,getOv,patInfo,genPlate,plateKey,plateText,niceRound,comboOf,APC,appraise,rollItem,MAT_W,AE_B,TIERS,EU_K,REG_AVG,regionPrice,caseRoll,LAT,LOOK_LAT,CYR,toLat,normPlateSearch,has,cleanPlate,cleanItemFields,parsePlateInput,checkPlateInput,MSK,BOX_CAP,KEY_COINS,GOLD_RATE,GAME_TOTAL,PAY_GAMES,DAILY_M,SEASON,WEEK_XP,BANK,TOTE,CLICK,FIRE,RUN_KEEP,SKINS,STICKERS,COLLECTIONS,colOf,SKIN_R,STK_R,STK_RANK,SKIN_CASE,STK_CASES,COLORS,WHEELS,KITS,TITLES,PLUS,plusTier,STATUS_N,REF_REW,REF_CAP,INV_REW,REF_LVL,refRewardFor,invRewardFor,refCapFor,refCoinsFor,refBlatFor,invCoinsFor,invBlatFor,SPECIAL,buildPass,PASS,QUESTS,QUEST_XP,num,fmtN,pluralW,fmt,keyN,pad8,median,hashStr,mskDate,mskHour,mskMidnight,dayNum,weekId,weekEnd,INVIS,cleanNick,cleanText,newVeh,freeP,fresh,cleanItem,priceItem,keepPrice,PRICE_V,reprice,cleanGive,normalize,seasonOn,level,lvlPct,isPrem,worth,badges,addXp,ensureDaily,quest,questReady,claimable,dayReady,fireAlive,fireCanFix,fireFixAt,rbReady,rbPart,weekOpts,weekTick,rewardText,addPlate,addInv,grant,claimLevel,inbox,buyback,invValue,invBuyback,sellQuick,unmount,STK_MAX,skinKey,glued,stkOf,fixSid,syncSt,takeSkin,stkValue,plateLocked,skinLocked,stkLocked,rollSkin,rollSticker,skinOdds,stickerOdds,gameCaps,winFresh,gameEarned,gameLeft,gameReset,RATE,RATE_Q,scoreCap,TOTE_SKINS,toteCard,toteProbs,UP,upChance,upGoal,upSkinTargets,UP_D,UPIDX,upIndex,lowerBound,upOffers,upStake,shopOffers,ensureShop,shopEnds,GameError,fail,int,rid,needCoins,needKeys,pay,rollOne,BLAT_STYLES,BLAT_SETS,ownLook,hasLook,activeLooks,hasBlatPlate,BLAT_PACKS,marketFunds,spendBlat,ACTIONS,needAdm,act,OPTIMISTIC,LOOK_V,LOOK_T,V,BAD_ROOTS,BAD_GLUED,normFilter,words,hasBad,hasBad1,TLD,LINK_RES,hasLink,checkComment,DAY,WEEK,INV_CAP,BUYBACK,FEE,MAX_LIST,MIN_ASK,MAX_ASK,START_BAL,GAME_WIN,KEY_EVERY,FAV_W,FAV_MAX,RUN_TTL,STICKER_CASE,REF_PREM,INV_PREM,INV_DAYS,FREE,PREM};
 })();
 })(typeof window!=='undefined'?window:globalThis);
