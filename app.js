@@ -1,4 +1,4 @@
-/* Vybivanie nomerov 2.6.5 */
+/* Vybivanie nomerov 2.7.1 */
 (function(){
 "use strict";
 /* ================= \u043e\u0441\u043d\u043e\u0432\u0430: \u0443\u0442\u0438\u043b\u0438\u0442\u044b, \u0438\u043a\u043e\u043d\u043a\u0438, \u0445\u0440\u0430\u043d\u0438\u043b\u0438\u0449\u0435, \u043e\u0442\u043a\u043b\u0438\u043a ================= */
@@ -451,7 +451,7 @@ function takeResp(j){
 /* ---------- \u043e\u0447\u0435\u0440\u0435\u0434\u044c \u0431\u0435\u0437 \u0441\u0432\u044f\u0437\u0438: \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u0441\u044f, \u043a\u043e\u0433\u0434\u0430 \u0441\u0432\u044f\u0437\u044c \u0432\u0435\u0440\u043d\u0451\u0442\u0441\u044f ---------- */
 const PEND_KEY='nomera21_pend';
 const BAN_OK_C=new Set(['ticketNew','tickets','ticket','ticketMsg','payments']);
-const RESEND=new Set(['open','openN','runEnd','clickEnd','skinCase','stickerCase','tote','up','shopBuy','quick','bulk','sellInv','bankTake','bankPut']);
+const RESEND=new Set(['open','openN','runEnd','trkEnd','clickEnd','skinCase','stickerCase','tote','up','shopBuy','quick','bulk','sellInv','bankTake','bankPut']);
 const Pend={
   list(){try{const l=JSON.parse(lsGet(PEND_KEY)||'[]');return Array.isArray(l)?l:[]}catch(e){return[]}},
   save(l){lsSet(PEND_KEY,JSON.stringify(l.slice(-30)))},
@@ -471,6 +471,7 @@ const Pend={
         if(x.a==='openN'&&r.items)toast('\u0421\u0432\u044f\u0437\u044c \u0432\u0435\u0440\u043d\u0443\u043b\u0430\u0441\u044c: \u043e\u0442\u043a\u0440\u044b\u0442\u043e \u043a\u0435\u0439\u0441\u043e\u0432 \u2014 '+r.items.length+', \u0441\u0443\u043c\u043c\u0430 '+fmt(r.items.reduce((s,i)=>s+i.price,0)));
         else if(x.a==='open'&&r.item)toast('\u0421\u0432\u044f\u0437\u044c \u0432\u0435\u0440\u043d\u0443\u043b\u0430\u0441\u044c: \u043d\u043e\u043c\u0435\u0440 \u0438\u0437 \u043a\u0435\u0439\u0441\u0430 \u2014 '+plateText(r.item.pl)+', '+fmt(r.item.price));
         else if(x.a==='runEnd'&&r.money!=null)toast(r.cut?'\u0417\u0430\u0435\u0437\u0434 \u0437\u0430\u0441\u0447\u0438\u0442\u0430\u043d: '+fmtN(r.score)+' \u0438\u0437 '+fmtN(r.sent)+' \u043e\u0447\u043a\u043e\u0432, +'+fmt(r.money):'\u0417\u0430\u0435\u0437\u0434 \u0437\u0430\u0441\u0447\u0438\u0442\u0430\u043d: +'+fmt(r.money));
+        else if(x.a==='trkEnd'&&r.money!=null)toast('\u0422\u0440\u0430\u0441\u0441\u0430 \u0437\u0430\u0441\u0447\u0438\u0442\u0430\u043d\u0430: '+L.fmtMs(r.totalMs)+', +'+fmt(r.money));
         else if(r.msg)toast(r.msg);
       }
     }finally{Pend.busy=false}
@@ -1841,6 +1842,7 @@ function feedRow(x){
   if(x.k==='drop'||x.k==='up'){vis=plateHTML(x.it);what=(x.k==='up'?'\u0430\u043f\u0433\u0440\u0435\u0439\u0434, ':'')+matOf(x.it).n.toLowerCase();val=COIN(p)}
   else if(x.k==='sale'){if(x.kind==='plate'||!x.kind){vis=plateHTML(x.it||{pl:x.pl});what='\u043a\u0443\u043f\u0438\u043b \u0443 '+esc(x.s)}else{vis=x.kind==='sticker'?'<img src="'+Draw.stickerURL(x.it.v,64)+'" width="44" height="44" alt="">':'<canvas data-skin="'+esc(x.it.v)+'" style="width:52px;height:34px"></canvas>';what='\u043a\u0443\u043f\u0438\u043b '+(x.kind==='skin'?'\u0441\u043a\u0438\u043d':'\u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0443')+' \u0443 '+esc(x.s)}val=x.cur==='blat'?BLAT(p):COIN(p)}
   else if(x.k==='run'){vis='<span class="ico" style="background:'+(x.g==='stunt'?'var(--blue)':'var(--orange)')+'">'+ic(x.g==='stunt'?'bike':'car')+'</span>';what='\u0440\u0435\u043a\u043e\u0440\u0434 \u0432 '+(x.g==='stunt'?'\u0421\u0442\u0430\u043d\u0442\u0435':'Rider');val=fmtN(x.sc)+' \u043e\u0447\u043a\u043e\u0432'}
+  else if(x.k==='trk'){vis='<span class="ico" style="background:var(--accent);color:var(--on-accent)">'+ic('flag')+'</span>';what='\u0440\u0435\u043a\u043e\u0440\u0434 \u0442\u0440\u0430\u0441\u0441\u044b';val=L.fmtMs(x.ms)}
   else if(x.k==='skin'||x.k==='sticker'){vis='<span class="ico" style="background:var(--purple)">'+ic(x.k==='skin'?'car':'sticker')+'</span>';what='\u0432\u044b\u0431\u0438\u043b '+(x.k==='skin'?'\u0441\u043a\u0438\u043d \u00ab'+esc((SKINS[x.v]||{}).n||'')+'\u00bb':'\u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0443 \u00ab'+esc((STICKERS[x.v]||{}).n||'')+'\u00bb')}
   const plateVis=x.k==='drop'||x.k==='up'||(x.k==='sale'&&(x.kind==='plate'||!x.kind));
   return'<button class="row" data-act="profile" data-uid="'+esc(x.u||'')+'">'+(plateVis?'<div style="width:104px;flex:none">'+vis+'</div>':vis.startsWith('<span')?vis:'<span class="ico" style="background:var(--card2)">'+vis+'</span>')+
@@ -2515,31 +2517,165 @@ const GAMES=[
 ];
 RENDER.games=()=>{
   const el=$('t-games');const t=now();
-  const caps=L.gameCaps(S),earned=L.gameEarned(S,t),rs=L.gameReset(S,t);
+  const caps=L.gameCaps(S),tCap=L.trkCap(S),earned=L.gameEarned(S,t),rs=L.gameReset(S,t);
   const keyP=S.games.acc/L.KEY_EVERY;
   const ge=g=>L.winFresh(S,t)?0:(+S.games.w.e[g]||0);
+  const trk=S.track||{att:0,bestPct:0,bestMs:0,sec:{}};
+  const trkFav=S.fav.includes('track');
+  const trkStat=trk.bestMs>0
+    ?'\u041b\u0438\u0447\u043d\u044b\u0439 \u0440\u0435\u043a\u043e\u0440\u0434: <b class="num">'+L.fmtMs(trk.bestMs)+'</b> \u00b7 \u043f\u043e\u043f\u044b\u0442\u043e\u043a: '+fmtN(trk.att||0)
+    :(trk.att>0?'\u041b\u0443\u0447\u0448\u0438\u0439 \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441: <b class="num">'+(trk.bestPct||0)+'%</b> \u00b7 \u043f\u043e\u043f\u044b\u0442\u043e\u043a: '+fmtN(trk.att):'\u0422\u0440\u0438 \u0443\u0447\u0430\u0441\u0442\u043a\u0430 \u043f\u043e\u0434\u0440\u044f\u0434 \u043d\u0430 \u0432\u0440\u0435\u043c\u044f \u00b7 \u0447\u0435\u043a\u043f\u043e\u0438\u043d\u0442\u044b \u0438 \u043f\u0440\u0438\u0437\u0440\u0430\u043a\u0438');
+
   el.innerHTML=topHTML('\u0418\u0433\u0440\u044b')+
-    '<div class="shelf" style="margin-top:14px">'+GAMES.map(g=>{const pay=L.PAY_GAMES.includes(g.id);const fav=S.fav.includes(g.id);return'<div class="feature" style="--fb:'+g.fb+';--tint:'+g.tint+'"><button class="pic" data-act="play" data-g="'+g.id+'" aria-label="\u0418\u0433\u0440\u0430\u0442\u044c: '+g.n+'"><canvas data-scene="'+g.id+'"></canvas>'+(pay?'<span class="lbl badge" style="background:rgba(0,0,0,.35);color:#fff;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)">'+ic('star')+'1 \u043e\u0447\u043a\u043e = 1 \u043c\u043e\u043d\u0435\u0442\u0430</span>':'<span class="lbl badge" style="background:rgba(0,0,0,.35);color:#fff">'+ic('person2')+'\u043e\u0442 1 \u0434\u043e 4 \u0438\u0433\u0440\u043e\u043a\u043e\u0432</span>')+'</button>'+
+    '<div class="trk-card" style="margin-top:12px">'+
+      '<div class="trk-pic" data-act="trkPlay" role="button" tabindex="0" aria-label="\u0418\u0433\u0440\u0430\u0442\u044c: \u0422\u0440\u0430\u0441\u0441\u0430">'+
+        '<canvas data-scene="track"></canvas>'+
+        '<span class="lbl badge" style="background:rgba(0,0,0,.52);color:#fff">'+ic('flag')+'\u0420\u0430\u0439\u043e\u043d \u00b7 3 \u0443\u0447\u0430\u0441\u0442\u043a\u0430</span>'+
+      '</div>'+
+      '<button class="heart'+(trkFav?' on':'')+'" data-act="fav" data-g="track" aria-label="'+(trkFav?'\u0423\u0431\u0440\u0430\u0442\u044c \u0438\u0437 \u043b\u044e\u0431\u0438\u043c\u044b\u0445':'\u0412 \u043b\u044e\u0431\u0438\u043c\u044b\u0435')+'">'+ic(trkFav?'heart':'heartO')+'</button>'+
+      '<div class="trk-body">'+
+        '<div class="trk-head"><span class="gi" style="background:linear-gradient(145deg,#ff7a1a,#e02658);color:#fff">'+ic('flag')+'</span>'+
+          '<div class="mid"><div class="tt">\u0422\u0440\u0430\u0441\u0441\u0430 \u00b7 \u0420\u0430\u0439\u043e\u043d\u043d\u044b\u0439 \u0441\u043f\u0440\u0438\u043d\u0442</div><div class="ss">Rider \u2192 \u0414\u0440\u0430\u0433 402 \u043c \u2192 \u0421\u0442\u0430\u043d\u0442</div></div>'+
+        '</div>'+
+        '<div class="trk-meta">'+trkStat+'</div>'+
+        '<div class="trk-acts">'+
+          '<button class="btn pri md" data-act="trkPlay">'+ic('play')+'\u0418\u0433\u0440\u0430\u0442\u044c</button>'+
+          '<button class="btn md" data-act="trkPracSheet">\u041f\u0440\u0430\u043a\u0442\u0438\u043a\u0430</button>'+
+          '<button class="btn md" data-act="trkBoard">'+ic('crown')+'\u0420\u0435\u043a\u043e\u0440\u0434\u044b</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+    secH('\u0410\u0440\u043a\u0430\u0434\u043d\u044b\u0435 \u0440\u0435\u0436\u0438\u043c\u044b')+
+    '<div class="shelf">'+GAMES.map(g=>{const pay=L.PAY_GAMES.includes(g.id);const fav=S.fav.includes(g.id);return'<div class="feature" style="--fb:'+g.fb+';--tint:'+g.tint+'"><button class="pic" data-act="play" data-g="'+g.id+'" aria-label="\u0418\u0433\u0440\u0430\u0442\u044c: '+g.n+'"><canvas data-scene="'+g.id+'"></canvas>'+(pay?'<span class="lbl badge" style="background:rgba(0,0,0,.48);color:#fff">'+ic('star')+'1 \u043e\u0447\u043a\u043e = 1 \u043c\u043e\u043d\u0435\u0442\u0430</span>':'<span class="lbl badge" style="background:rgba(0,0,0,.48);color:#fff">'+ic('person2')+'\u043e\u0442 1 \u0434\u043e 4 \u0438\u0433\u0440\u043e\u043a\u043e\u0432</span>')+'</button>'+
       (pay?'<button class="heart'+(fav?' on':'')+'" data-act="fav" data-g="'+g.id+'" aria-label="'+(fav?'\u0423\u0431\u0440\u0430\u0442\u044c \u0438\u0437 \u043b\u044e\u0431\u0438\u043c\u044b\u0445':'\u0412 \u043b\u044e\u0431\u0438\u043c\u044b\u0435')+'">'+ic(fav?'heart':'heartO')+'</button>':'')+
       '<button class="info" data-act="play" data-g="'+g.id+'" style="width:100%;text-align:left"><span class="gi" style="background:'+g.gi+'">'+ic(g.i)+'</span><div class="mid"><div class="tt">'+g.n+'</div><div class="ss">'+g.s+'</div></div><span class="pill on-card">\u0418\u0433\u0440\u0430\u0442\u044c</span></button></div>'}).join('')+'</div>'+
     secH('\u0417\u0430\u0440\u0430\u0431\u043e\u0442\u043e\u043a')+
     '<div class="rows"><div class="row"><span class="ico" style="background:var(--green)">'+ic('coin')+'</span><div class="mid"><div class="tt num">'+fmtN(earned)+' \u0438\u0437 '+fmtN(L.GAME_TOTAL)+'</div><div class="ss">'+(rs?'\u041e\u0431\u043d\u043e\u0432\u0438\u0442\u0441\u044f \u0447\u0435\u0440\u0435\u0437 <span data-left="'+rs+'">'+left(rs-t)+'</span>':'\u041e\u0431\u0449\u0438\u0439 \u043b\u0438\u043c\u0438\u0442 \u0432\u0441\u0435\u0445 \u043c\u0438\u043d\u0438-\u0438\u0433\u0440 \u043d\u0430 12 \u0447\u0430\u0441\u043e\u0432')+'</div><div class="bar" style="margin-top:8px"><i style="width:'+(earned/L.GAME_TOTAL*100).toFixed(1)+'%;background:linear-gradient(90deg,#7fe26a,var(--green))"></i></div></div></div>'+
+      '<div class="row"><span class="ico" style="background:var(--accent);color:var(--on-accent)">'+ic('flag')+'</span><div class="mid"><div class="tt">\u0422\u0440\u0430\u0441\u0441\u0430'+(trkFav?' <span style="color:var(--pink);width:16px;height:16px;display:inline-block;vertical-align:-2px">'+ic('heart')+'</span>':'')+'</div><div class="ss num">'+fmtN(ge('track'))+' \u0438\u0437 '+fmtN(tCap)+'</div><div class="bar" style="margin-top:8px"><i style="width:'+(tCap?Math.min(100,ge('track')/tCap*100):0).toFixed(1)+'%"></i></div></div></div>'+
       L.PAY_GAMES.map(id=>{const g=GAMES.find(x=>x.id===id);const e=ge(id),c=caps[id];return'<div class="row"><span class="ico" style="background:'+g.gi+'">'+ic(g.i)+'</span><div class="mid"><div class="tt">'+g.n+(S.fav.includes(id)?' <span style="color:var(--pink);width:16px;height:16px;display:inline-block;vertical-align:-2px">'+ic('heart')+'</span>':'')+'</div><div class="ss num">'+fmtN(e)+' \u0438\u0437 '+fmtN(c)+'</div><div class="bar" style="margin-top:8px"><i style="width:'+(c?Math.min(100,e/c*100):0).toFixed(1)+'%"></i></div></div></div>'}).join('')+
       '<div class="row"><span class="ico" style="background:var(--teal)">'+ic('key')+'</span><div class="mid"><div class="tt">\u041a\u043b\u044e\u0447 \u0437\u0430 \u043a\u0430\u0436\u0434\u044b\u0435 '+fmtN(L.KEY_EVERY)+' \u043c\u043e\u043d\u0435\u0442</div><div class="ss num">\u0414\u043e \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u0433\u043e \u043a\u043b\u044e\u0447\u0430 '+fmtN(L.KEY_EVERY-S.games.acc)+'</div><div class="bar" style="margin-top:8px"><i style="width:'+(keyP*100).toFixed(1)+'%;background:linear-gradient(90deg,#6fe6ef,var(--teal))"></i></div></div></div></div>'+
-    '<p class="note">\u041c\u0438\u043d\u0438-\u0438\u0433\u0440\u044b \u0432\u043c\u0435\u0441\u0442\u0435 \u043f\u043b\u0430\u0442\u044f\u0442 \u0434\u043e '+fmt(L.GAME_TOTAL)+' \u0437\u0430 12 \u0447\u0430\u0441\u043e\u0432. \u041e\u0442\u043c\u0435\u0442\u044c\u0442\u0435 \u0441\u0435\u0440\u0434\u0435\u0447\u043a\u043e\u043c \u0434\u043e \u0434\u0432\u0443\u0445 \u043b\u044e\u0431\u0438\u043c\u044b\u0445 \u0440\u0435\u0436\u0438\u043c\u043e\u0432 \u2014 \u043d\u0430 \u043d\u0438\u0445 \u043b\u0438\u043c\u0438\u0442 \u0432 1,5 \u0440\u0430\u0437\u0430 \u0431\u043e\u043b\u044c\u0448\u0435. \u041a\u043e\u0433\u0434\u0430 \u043b\u0438\u043c\u0438\u0442 \u043d\u0430\u0431\u0440\u0430\u043d, \u0438\u0433\u0440\u0430\u0442\u044c \u043c\u043e\u0436\u043d\u043e \u0434\u0430\u043b\u044c\u0448\u0435, \u043d\u043e \u0431\u0435\u0437 \u0432\u044b\u043f\u043b\u0430\u0442\u044b.</p>'+
+    '<p class="note">\u041c\u0438\u043d\u0438-\u0438\u0433\u0440\u044b \u0438 \u00ab\u0422\u0440\u0430\u0441\u0441\u0430\u00bb \u0434\u0435\u043b\u044f\u0442 \u043e\u0431\u0449\u0438\u0439 \u043f\u0443\u043b '+fmt(L.GAME_TOTAL)+' \u0437\u0430 12 \u0447\u0430\u0441\u043e\u0432. \u041e\u0442\u043c\u0435\u0442\u044c\u0442\u0435 \u0441\u0435\u0440\u0434\u0435\u0447\u043a\u043e\u043c \u0434\u043e \u0434\u0432\u0443\u0445 \u043b\u044e\u0431\u0438\u043c\u044b\u0445 \u0440\u0435\u0436\u0438\u043c\u043e\u0432 \u2014 \u043d\u0430 \u043d\u0438\u0445 \u043b\u0438\u043c\u0438\u0442 \u0432 1,5 \u0440\u0430\u0437\u0430 \u0431\u043e\u043b\u044c\u0448\u0435.</p>'+
     secH('\u0420\u0435\u043a\u043e\u0440\u0434\u044b')+
+    '<div class="pad" style="margin-bottom:10px"><button class="gc g-purple" data-act="trkBoard" style="width:100%;min-height:106px;text-align:left;cursor:pointer"><span class="k">\u0422\u0440\u0430\u0441\u0441\u0430 \u00b7 \u0420\u0430\u0439\u043e\u043d (\u0447\u0438\u0441\u0442\u044b\u0439 \u043f\u0440\u043e\u0435\u0437\u0434)</span><span class="t num" style="font-size:28px;font-weight:800">'+(trk.bestMs>0?L.fmtMs(trk.bestMs):(trk.bestPct||0)+'%')+'</span><span class="s">'+(trk.bestMs>0?'\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0442\u0430\u0431\u043b\u0438\u0446\u0443 \u0440\u0435\u043a\u043e\u0440\u0434\u043e\u0432 \u0438 \u043f\u0440\u0438\u0437\u0440\u0430\u043a\u043e\u0432 \u2192':'\u041f\u043e\u043f\u044b\u0442\u043e\u043a: '+fmtN(trk.att||0)+' \u00b7 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u0434\u043b\u044f \u0442\u0430\u0431\u043b\u0438\u0446\u044b \u043b\u0438\u0434\u0435\u0440\u043e\u0432')+'</span></button></div>'+
     '<div class="grid2">'+[['rider','Rider','g-orange'],['stunt','\u0421\u0442\u0430\u043d\u0442','g-blue']].map(([id,n,g])=>'<div class="gc '+g+'" style="height:120px"><span class="k">'+n+'</span><span class="t num" style="font-size:28px;font-weight:800">'+fmtN(S.games[id].best)+'</span><span class="s">\u043b\u0443\u0447\u0448\u0438\u0439 \u0437\u0430\u0435\u0437\u0434</span></div>').join('')+'</div>'+
     secH('\u0421\u0432\u043e\u044f \u043c\u0443\u0437\u044b\u043a\u0430','music')+
     '<div class="rows"><button class="row" data-act="music"><span class="ico" style="background:var(--pink)">'+ic('music')+'</span><div class="mid"><div class="tt">'+(Music.count()?Music.count()+' '+plural(Music.count(),'\u0442\u0440\u0435\u043a','\u0442\u0440\u0435\u043a\u0430','\u0442\u0440\u0435\u043a\u043e\u0432'):'\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0442\u0440\u0435\u043a\u0438')+'</div><div class="ss">\u0421\u0432\u043e\u0438 \u0442\u0440\u0435\u043a\u0438 \u0432 \u0437\u0430\u0435\u0437\u0434\u0430\u0445 \u0438 \u0432 \u043c\u0435\u043d\u044e. \u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u043c\u043e\u0436\u043d\u043e \u0447\u0435\u0440\u0435\u0437 \u0431\u043e\u0442\u0430</div></div>'+ic('chev','chev')+'</button></div>';
   hydrateAvas(el);
   requestAnimationFrame(()=>qsa('canvas[data-scene]',el).forEach(cv=>Draw.scene(cv,cv.dataset.scene)));
 };
-ACT.fav=el=>{const g=el.dataset.g;const on=S.fav.includes(g);if(!on&&S.fav.length>=L.FAV_MAX){toast('\u041b\u044e\u0431\u0438\u043c\u044b\u0445 \u0440\u0435\u0436\u0438\u043c\u043e\u0432 \u043d\u0435 \u0431\u043e\u043b\u044c\u0448\u0435 \u0434\u0432\u0443\u0445. \u0421\u043d\u0438\u043c\u0438\u0442\u0435 \u0441\u0435\u0440\u0434\u0435\u0447\u043a\u043e \u0441 \u0434\u0440\u0443\u0433\u043e\u0433\u043e','err');return}run('fav',{g},{quiet:true,ok:()=>{toast(on?'\u0423\u0431\u0440\u0430\u043d\u043e \u0438\u0437 \u043b\u044e\u0431\u0438\u043c\u044b\u0445':'\u041b\u044e\u0431\u0438\u043c\u044b\u0439 \u0440\u0435\u0436\u0438\u043c: \u043b\u0438\u043c\u0438\u0442 \u00d71,5');Haptic.tick()}})};
+ACT.fav=el=>{const g=el.dataset.g;const on=S.fav.includes(g);if(!on&&S.fav.length>=L.FAV_MAX){toast('\u041b\u044e\u0431\u0438\u043c\u044b\u0445 \u0440\u0435\u0436\u0438\u043c\u043e\u0432 \u043d\u0435 \u0431\u043e\u043b\u044c\u0448\u0435 \u0434\u0432\u0443\u0445. \u0421\u043d\u0438\u043c\u0438\u0442\u0435 \u0441\u0435\u0440\u0434\u0435\u0447\u043a\u043e \u0441 \u0434\u0440\u0443\u0433\u043e\u0433\u043e','err');return}run('fav',{g},{quiet:true,ok:()=>{toast(on?'\u0423\u0431\u0440\u0430\u043d\u043e \u0438\u0437 \u043b\u044e\u0431\u0438\u043c\u044b\u0445':'\u041b\u044e\u0431\u0438\u043c\u044b\u0439 \u0440\u0435\u0436\u0438\u043c: \u043b\u0438\u043c\u0438\u0442 \u0443\u0432\u0435\u043b\u0438\u0447\u0435\u043d');Haptic.tick()}})};
 ACT.play=el=>{
   const g=el.dataset.g;
   if(g==='gas'){Games.gas();return}
   if(Net.status!=='on'){toast('\u041d\u0435\u0442 \u0441\u0432\u044f\u0437\u0438 \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c. \u0417\u0430\u0435\u0437\u0434 \u043d\u0435 \u0437\u0430\u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044f','err')}
   Games.open(g);
+};
+ACT.trkPlay=()=>{
+  if(Net.status!=='on')toast('\u041d\u0435\u0442 \u0441\u0432\u044f\u0437\u0438 \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c. \u0420\u0435\u043a\u043e\u0440\u0434 \u043d\u0435 \u0437\u0430\u043f\u0438\u0448\u0435\u0442\u0441\u044f','err');
+  Games.track({mode:'normal'});
+};
+ACT.trkPracSheet=()=>{
+  const trk=S.track||{sec:{}};
+  const list=['rider','drag','stunt'].map(sid=>{
+    const m=L.TRK_SECS[sid];
+    const bms=trk.sec&&trk.sec[sid]&&trk.sec[sid].bestMs;
+    const bg=sid==='rider'?'var(--orange)':sid==='drag'?'var(--red)':'var(--blue)';
+    const icon=sid==='stunt'?'bike':sid==='drag'?'speed':'car';
+    return '<button class="row" data-act="trkPracGo" data-sec="'+sid+'">'+
+      '<span class="ico" style="background:'+bg+'">'+ic(icon)+'</span>'+
+      '<div class="mid"><div class="tt">'+esc(m.n)+'</div>'+
+      '<div class="ss">'+esc(m.sub)+' \u00b7 '+(bms?'\u0440\u0435\u043a\u043e\u0440\u0434 '+L.fmtMs(bms):'\u0435\u0449\u0451 \u0431\u0435\u0437 \u0432\u0440\u0435\u043c\u0435\u043d\u0438')+'</div>'+
+      '<div class="ey">\u041b\u0435\u0432\u043e: '+esc(m.lLbl)+' \u00b7 \u041f\u0440\u0430\u0432\u043e: '+esc(m.rLbl)+'</div></div>'+
+      '<span class="pill">\u0421\u0442\u0430\u0440\u0442</span></button>';
+  }).join('');
+  Sheet.open({
+    title:'\u041f\u0440\u0430\u043a\u0442\u0438\u043a\u0430 \u0443\u0447\u0430\u0441\u0442\u043a\u043e\u0432',
+    lead:'\u041e\u0442\u0440\u0430\u0431\u043e\u0442\u0430\u0439\u0442\u0435 \u043b\u044e\u0431\u043e\u0439 \u0443\u0447\u0430\u0441\u0442\u043e\u043a \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e: \u0441\u0432\u0435\u0442\u043e\u0444\u043e\u0440 \u0438 \u041a\u041f\u041f \u0432 \u0434\u0440\u0430\u0433\u0435, \u043f\u0440\u044b\u0436\u043a\u0438 \u0432 Rider \u0438\u043b\u0438 \u0431\u0430\u043b\u0430\u043d\u0441 \u0432\u0438\u043b\u043b\u0438 \u0432 \u0421\u0442\u0430\u043d\u0442\u0435.',
+    body:'<div class="rows">'+list+'</div>'
+  });
+};
+ACT.trkPracGo=el=>{
+  const sec=el.dataset.sec||'rider';
+  Sheet.close();
+  Games.track({mode:'practice',sec});
+};
+
+let trkLbTab='track',trkLbData=null;
+function renderTrkBoardBody(){
+  const tabs=[['track','\u0422\u0440\u0430\u0441\u0441\u0430'],['rider','Rider'],['drag','\u0414\u0440\u0430\u0433'],['stunt','\u0421\u0442\u0430\u043d\u0442']];
+  const d=trkLbData;
+  const rows=!d?[]:trkLbTab==='track'?(d.track||[]):((d.sec&&d.sec[trkLbTab])||[]);
+  const scope=trkLbTab==='track'?L.trkScopeTrack(L.TRK_MAIN.id,L.TRK_MAIN.diff):L.trkScopeSec(trkLbTab,L.TRK_MAIN.diff,L.TRK_MAIN.len);
+  let listHtml='';
+  if(!d){
+    listHtml='<div class="empty">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043c \u0442\u0430\u0431\u043b\u0438\u0446\u0443 \u0440\u0435\u043a\u043e\u0440\u0434\u043e\u0432\u2026</div>';
+  }else if(!rows.length){
+    listHtml='<div class="empty">\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u0437\u0430\u043f\u0438\u0441\u0435\u0439</div>';
+  }else{
+    listHtml='<div class="rows">'+rows.slice(0,25).map((r,idx)=>{
+      const isMe=Net.me&&r.uid===Net.me.uid;
+      const plIt=r.veh&&r.veh.plateItem&&r.veh.plateItem.pl?r.veh.plateItem:null;
+      const plTxt=(r.veh&&r.veh.plate)||'';
+      return '<div class="row trk-lb-row"'+(isMe?' style="box-shadow:inset 0 0 0 1.5px var(--accent)"':'')+'>'+
+        '<span class="trk-rk num'+(idx<3?' top'+(idx+1):'')+'">'+(idx+1)+'</span>'+
+        '<div class="mid">'+
+          '<div class="tt">'+esc(r.nick||'\u0418\u0433\u0440\u043e\u043a')+
+            (r.bot?' <span class="trk-bot">\u0431\u043e\u0442</span>':'')+
+            (isMe?' <span class="trk-me">\u0432\u044b</span>':'')+
+          '</div>'+
+          (plIt?'<div class="trk-plw">'+plateHTML(plIt)+'</div>':(plTxt?'<div class="ss">'+esc(plTxt)+'</div>':''))+
+        '</div>'+
+        '<div class="end" style="display:grid;justify-items:end;gap:5px">'+
+          '<b class="num" style="font-size:15px">'+L.fmtMs(r.timeMs)+'</b>'+
+          '<button class="pill sm" data-act="trkGhostPlay" data-uid="'+esc(r.uid)+'" data-scope="'+esc(scope)+'" data-sec="'+esc(trkLbTab)+'">\u041f\u0440\u0438\u0437\u0440\u0430\u043a</button>'+
+        '</div>'+
+      '</div>';
+    }).join('')+'</div>';
+  }
+  return '<div class="pad" style="margin-bottom:10px"><div class="segbox">'+
+    tabs.map(([k,n])=>'<button class="'+(trkLbTab===k?'on':'')+'" data-act="trkLbSw" data-k="'+k+'">'+n+'</button>').join('')+
+    '</div></div>'+
+    listHtml+
+    '<p class="note">\u0412\u0441\u0435 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u044f\u044e\u0442\u0441\u044f \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c \u043f\u043e \u0437\u0430\u043f\u0438\u0441\u0438 \u043d\u0430\u0436\u0430\u0442\u0438\u0439. \u0421\u043e\u043f\u0435\u0440\u043d\u0438\u043a\u0438 \u0441 \u043f\u043e\u043c\u0435\u0442\u043a\u043e\u0439 \u00ab\u0431\u043e\u0442\u00bb \u0435\u0434\u0443\u0442 \u043f\u043e \u0442\u0435\u043c \u0436\u0435 \u043f\u0440\u0430\u0432\u0438\u043b\u0430\u043c \u0444\u0438\u0437\u0438\u043a\u0438 \u0431\u0435\u0437 \u043f\u043e\u0434\u043a\u0440\u0443\u0442\u043a\u0438 \u0438 \u0443\u0441\u0442\u0443\u043f\u0430\u044e\u0442 \u043c\u0435\u0441\u0442\u0430 \u0436\u0438\u0432\u044b\u043c \u0438\u0433\u0440\u043e\u043a\u0430\u043c \u043f\u043e \u043c\u0435\u0440\u0435 \u0440\u043e\u0441\u0442\u0430 \u043e\u043d\u043b\u0430\u0439\u043d\u0430.</p>';
+}
+ACT.trkBoard=async()=>{
+  trkLbTab='track';
+  Sheet.open({title:'\u0420\u0435\u043a\u043e\u0440\u0434\u044b \u00b7 \u0420\u0430\u0439\u043e\u043d',lead:'\u0412\u0440\u0435\u043c\u044f \u0434\u043e \u0442\u044b\u0441\u044f\u0447\u043d\u044b\u0445 \u0434\u043e\u043b\u0435\u0439 \u0441\u0435\u043a\u0443\u043d\u0434\u044b. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u00ab\u041f\u0440\u0438\u0437\u0440\u0430\u043a\u00bb, \u0447\u0442\u043e\u0431\u044b \u043f\u0440\u043e\u0435\u0445\u0430\u0442\u044c \u0440\u044f\u0434\u043e\u043c \u0441 \u043c\u0430\u0448\u0438\u043d\u043e\u0439 \u0438 \u043d\u043e\u043c\u0435\u0440\u043e\u043c \u043b\u044e\u0431\u043e\u0433\u043e \u0438\u0433\u0440\u043e\u043a\u0430.',body:'<div id="trk-lb-box">'+renderTrkBoardBody()+'</div>'});
+  try{
+    trkLbData=await call('pub.track',{diff:L.TRK_MAIN.diff,len:L.TRK_MAIN.len});
+  }catch(e){
+    const bots=L.trkBots();
+    trkLbData={
+      track:bots.map(b=>({uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.timeMs,splits:b.splits,veh:b.veh})),
+      sec:{
+        rider:bots.map(b=>({uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.sec.rider.timeMs,veh:b.veh})),
+        drag:bots.map(b=>({uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.sec.drag.timeMs,veh:b.veh})),
+        stunt:bots.map(b=>({uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.sec.stunt.timeMs,veh:b.veh}))
+      }
+    };
+  }
+  const box=$('trk-lb-box');if(box)box.innerHTML=renderTrkBoardBody();
+};
+ACT.trkLbSw=el=>{
+  trkLbTab=el.dataset.k||'track';
+  const box=$('trk-lb-box');if(box)box.innerHTML=renderTrkBoardBody();
+};
+ACT.trkGhostPlay=async el=>{
+  const uid=el.dataset.uid,scope=el.dataset.scope,sec=el.dataset.sec;
+  el.disabled=true;
+  let ghost=null;
+  try{
+    const r=await call('pub.track',{ghostUid:uid,scope});
+    ghost=r&&r.ghost||null;
+  }catch(e){
+    const b=L.trkBots().find(x=>String(x.uid)===String(uid));
+    if(b)ghost=sec==='track'?{uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.timeMs,splits:b.splits,replays:b.replays,veh:b.veh}:{uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.sec[sec].timeMs,splits:[b.sec[sec].timeMs],replays:[b.sec[sec].replay],veh:b.veh};
+  }
+  el.disabled=false;
+  if(!ghost||!ghost.replays||!ghost.replays.length){toast('\u0417\u0430\u043f\u0438\u0441\u044c \u043f\u0440\u0438\u0437\u0440\u0430\u043a\u0430 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430','err');return}
+  Sheet.close();
+  if(sec==='track')Games.track({mode:'normal',ghost});
+  else Games.track({mode:'practice',sec,ghost});
 };
 
 /* ---------- \u0441\u0432\u043e\u044f \u043c\u0443\u0437\u044b\u043a\u0430: \u0444\u0430\u0439\u043b\u044b \u043d\u0430 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435 (IndexedDB), \u0442\u0440\u0435\u043a\u0438 \u0438\u0437 \u0431\u043e\u0442\u0430 \u0441\u043a\u0430\u0447\u0438\u0432\u0430\u044e\u0442\u0441\u044f \u0441\u044e\u0434\u0430 \u0436\u0435 ---------- */
@@ -3314,7 +3450,7 @@ function badgesFor(p){
   if(p.title&&L.TITLES[p.title])b.push('<span class="badge b-title">'+ic('medal')+L.TITLES[p.title]+'</span>');
   [10,30,50,100].filter(x=>p.lvl>=x).forEach(x=>b.push(seasonBadge(x)));return b.join('');
 }
-function vehLook(k){const V=S.veh[k];const st=V.st.map(id=>{const x=S.inv.find(i=>i.id===id);return x?x.v:null}).filter(Boolean);const pl=V.plate&&S.box.find(b=>b.id===V.plate);return Object.assign({},V,{st,plateText:pl?plateText(pl.pl):''})}
+function vehLook(k){const V=S.veh[k];const st=V.st.map(id=>{const x=S.inv.find(i=>i.id===id);return x?x.v:null}).filter(Boolean);const pl=V.plate&&S.box.find(b=>b.id===V.plate);return Object.assign({},V,{st,plateText:pl?plateText(pl.pl):'',plateItem:pl?{pl:pl.pl,m:pl.m,f:pl.f,pt:pl.pt,w:pl.w}:null})}
 function showcaseHTML(items,own){
   const slots=[0,1,2].map(i=>{const it=items[i];
     if(it)return'<button class="mat sc" data-act="'+(own?'showPick':'pubInsp')+'" data-i="'+i+'" style="padding:10px;background:var(--card);display:grid;gap:6px">'+plateHTML(it)+'<span style="font:600 13px var(--f-ui)">'+COIN(it.price||appraise(it).price)+'</span></button>';
@@ -3364,7 +3500,7 @@ RENDER.account=()=>{
       '<button class="li" data-act="history"><span class="lic" style="background:var(--stars)">'+ic('star')+'</span><span class="lt">\u041c\u043e\u0438 \u043f\u043e\u043a\u0443\u043f\u043a\u0438</span>'+ic('chev','chev')+'</button>'+
       (Net.me.role?'<button class="li" data-act="admin"><span class="lic" style="background:var(--red)">'+ic('shield')+'</span><span class="lt">\u0410\u0434\u043c\u0438\u043d-\u043f\u0430\u043d\u0435\u043b\u044c</span>'+(Net.me.role==='owner'&&!Net.me.elev?'<span class="lv">'+ic('lock')+'</span>':'')+ic('chev','chev')+'</button>':'')+
     '</div>'+
-    '<div class="pad" style="margin-top:22px;text-align:center">'+(Net.me.role==='admin'||Net.me.role==='senior'?'':'<button class="muted" data-act="ownerLogin" style="font-size:13px">'+(Net.me.role==='owner'?'\u0421\u0435\u0441\u0441\u0438\u044f \u0432\u043b\u0430\u0434\u0435\u043b\u044c\u0446\u0430':'\u0412\u0445\u043e\u0434 \u0434\u043b\u044f \u0432\u043b\u0430\u0434\u0435\u043b\u044c\u0446\u0430')+'</button>')+'<div class="muted" style="font-size:12px;margin-top:6px">\u0412\u044b\u0431\u0438\u0432\u0430\u043d\u0438\u0435 \u043d\u043e\u043c\u0435\u0440\u043e\u0432 2.6.5</div></div>';
+    '<div class="pad" style="margin-top:22px;text-align:center">'+(Net.me.role==='admin'||Net.me.role==='senior'?'':'<button class="muted" data-act="ownerLogin" style="font-size:13px">'+(Net.me.role==='owner'?'\u0421\u0435\u0441\u0441\u0438\u044f \u0432\u043b\u0430\u0434\u0435\u043b\u044c\u0446\u0430':'\u0412\u0445\u043e\u0434 \u0434\u043b\u044f \u0432\u043b\u0430\u0434\u0435\u043b\u044c\u0446\u0430')+'</button>')+'<div class="muted" style="font-size:12px;margin-top:6px">\u0412\u044b\u0431\u0438\u0432\u0430\u043d\u0438\u0435 \u043d\u043e\u043c\u0435\u0440\u043e\u0432 2.7.1</div></div>';
   hydrateAvas(el);
   requestAnimationFrame(()=>{const cv=$('acc-veh');if(cv)Draw.preview(cv,gV,vehLook(gV),{k:gV==='bike'?.82:.86})});
   loadWall(Net.me.uid,$('acc-wall'));
@@ -4538,6 +4674,9 @@ function gameColors(){const cs=getComputedStyle(document.documentElement);const 
 const Games=window.makeGames({
   esc,ic,fmt,fmtN,Draw,rr:Draw.rr,Music,Haptic,Snd,toast,
   act:(a,p)=>act(a,p),
+  call:(a,p)=>call(a,p),
+  getS:()=>S,
+  me:()=>Net.me,
   online:()=>Net.status==='on',
   look:k=>vehLook(k),
   pending:()=>Pend.list().length,

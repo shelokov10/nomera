@@ -265,7 +265,23 @@ const Draw=(()=>{
     if(!cv||!cv.getContext)return;const {c,W,H}=fit(cv);
     const sky=(a,b)=>{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,W,H)};
     const hills=(color,base,amp,f,ph)=>{c.fillStyle=color;c.beginPath();c.moveTo(0,H);for(let x=0;x<=W+10;x+=10)c.lineTo(x,base-Math.sin(x*f+ph)*amp-Math.sin(x*f*2.3+ph*2)*amp*.4);c.lineTo(W,H);c.fill()};
-    if(kind==='rider'){
+    if(kind==='track'){
+      sky('#141036','#3b1654');
+      const hz=c.createLinearGradient(0,H*.45,0,H*.82);hz.addColorStop(0,'rgba(255,98,46,0)');hz.addColorStop(1,'rgba(255,118,46,.52)');
+      c.fillStyle=hz;c.fillRect(0,H*.45,W,H*.37);
+      // \u0421\u0438\u043b\u0443\u044d\u0442 \u0433\u043e\u0440\u043e\u0434\u0430 \u0438 \u043e\u0433\u043d\u0438 \u0434\u0440\u044d\u0433-\u0441\u0432\u0435\u0442\u043e\u0444\u043e\u0440\u0430
+      for(let i=0;i<11;i++){const bx=i*W/10-8,bh=H*(.14+((i*29)%6)/24);c.fillStyle='rgba(14,10,32,.65)';c.fillRect(bx,H*.76-bh,W/11,bh)}
+      c.fillStyle='#191628';c.beginPath();c.moveTo(0,H*.78);c.lineTo(W*.34,H*.78);c.quadraticCurveTo(W*.46,H*.76,W*.52,H*.58);c.lineTo(W*.55,H*.78);c.lineTo(W,H*.78);c.lineTo(W,H);c.lineTo(0,H);c.fill();
+      c.strokeStyle='rgba(255,214,10,.85)';c.lineWidth=2.5;c.setLineDash([16,12]);c.beginPath();c.moveTo(0,H*.88);c.lineTo(W,H*.88);c.stroke();c.setLineDash([]);
+      // \u0421\u0432\u0435\u0442\u043e\u0444\u043e\u0440 \u0434\u0440\u0430\u0433\u0430 \u0441\u043f\u0440\u0430\u0432\u0430
+      const tx=W*.88,ty=H*.34;
+      c.fillStyle='#1f222a';rr(c,tx-9,ty,18,46,5);c.fill();
+      ['#ffd60a','#ffd60a','#30d158'].forEach((cl,i)=>{c.fillStyle=cl;c.beginPath();c.arc(tx,ty+10+i*13,4.2,0,TAU);c.fill()});
+      // \u0421\u043f\u043e\u0440\u0442\u043a\u0430\u0440 \u0432 \u043f\u0440\u044b\u0436\u043a\u0435 + \u043f\u0438\u0442\u0431\u0430\u0439\u043a \u0432 \u0432\u0438\u043b\u043b\u0438 + \u043f\u043e\u043b\u0443\u043f\u0440\u043e\u0437\u0440\u0430\u0447\u043d\u044b\u0439 \u043f\u0440\u0438\u0437\u0440\u0430\u043a
+      c.save();c.globalAlpha=.42;car(c,W*.26,H*.85,H/168,{skin:'car:muscle',c1:'sky',c2:'white',wh:'chrome',kit:'spoiler'},{});c.restore();
+      c.save();c.translate(W*.48,H*.44);c.rotate(-.38);car(c,0,0,H/156,{skin:'car:sport',c1:'orange',c2:'white',wh:'neon',kit:'spoiler',st:['flame']}, {noShadow:true});c.restore();
+      bike(c,W*.70,H*.86,H/142,{skin:'bike:moto',c1:'red',c2:'white',wh:'sport',kit:'exhaust'},{pitch:.62});
+    }else if(kind==='rider'){
       sky('#ffb84a','#ff7a00');
       c.fillStyle='rgba(255,240,200,.55)';c.beginPath();c.arc(W*.78,H*.3,H*.16,0,TAU);c.fill();
       hills('rgba(190,80,0,.45)',H*.66,18,.012,1);hills('rgba(150,55,0,.6)',H*.78,12,.02,2);
@@ -287,5 +303,42 @@ const Draw=(()=>{
       car(c,W*.62,H*.97,H/170,{skin:'car:coupe',c1:'yellow',c2:'black',wh:'std'},{});
     }
   }
-  return{car,bike,wheel,sticker,stickerURL,preview,scene,col,shade,fit,rr,CAR,BIKE,POSE};
+  // \u0422\u0430\u0431\u043b\u0438\u0447\u043a\u0430 \u0441 \u0447\u0438\u0442\u0430\u0435\u043c\u044b\u043c \u043d\u043e\u043c\u0435\u0440\u043e\u043c, \u043d\u0438\u043a\u043e\u043c \u0438 \u043f\u043e\u043c\u0435\u0442\u043a\u043e\u0439 [\u0431\u043e\u0442] \u043d\u0430\u0434 \u043f\u0440\u0438\u0437\u0440\u0430\u043a\u043e\u043c/\u0441\u043e\u043f\u0435\u0440\u043d\u0438\u043a\u043e\u043c \u043d\u0430 \u0442\u0440\u0430\u0441\u0441\u0435
+  function plateBadge(c,x,y,plate,opt){
+    opt=opt||{};
+    const txt=String(plate||'').trim();
+    const nick=String(opt.nick||'').trim();
+    const isBot=!!opt.bot;
+    c.save();
+    c.translate(x,y);
+    if(nick){
+      c.font='700 11px -apple-system,"Roboto",sans-serif';
+      const label=nick+(isBot?' \u00b7 \u0431\u043e\u0442':'');
+      const nw=c.measureText(label).width+12;
+      c.fillStyle=isBot?'rgba(20,24,34,.82)':'rgba(10,132,255,.84)';
+      rr(c,-nw/2,-34,nw,16,8);c.fill();
+      c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
+      c.fillText(label,0,-26);
+    }
+    if(txt){
+      c.font='800 11.5px "Roboto Condensed",-apple-system,sans-serif';
+      const pw=Math.max(66,c.measureText(txt).width+18),ph=18;
+      const mat=opt.mat||0;
+      if(mat===4){
+        const g=c.createLinearGradient(-pw/2,-16,pw/2,2);g.addColorStop(0,'#ffe58f');g.addColorStop(.5,'#d99a00');g.addColorStop(1,'#fff1b8');c.fillStyle=g;
+      }else if(mat===3){
+        const g=c.createLinearGradient(-pw/2,-16,pw/2,2);g.addColorStop(0,'#eef2f6');g.addColorStop(.5,'#aeb6c2');g.addColorStop(1,'#f5f7fa');c.fillStyle=g;
+      }else{
+        c.fillStyle='#f8f9fb';
+      }
+      rr(c,-pw/2,-16,pw,ph,4.5);c.fill();
+      c.strokeStyle=mat===4?'#7a5200':'#1d222b';c.lineWidth=1.3;c.stroke();
+      // \u041b\u0435\u0432\u0430\u044f \u0441\u0438\u043d\u044f\u044f \u043f\u043e\u043b\u043e\u0441\u043a\u0430 \u0432 \u0441\u0442\u0438\u043b\u0435 \u0435\u0432\u0440\u043e\u043d\u043e\u043c\u0435\u0440\u0430/\u0442\u0440\u0438\u043a\u043e\u043b\u043e\u0440\u0430
+      c.fillStyle='#0a5bd6';rr(c,-pw/2+1.5,-14.5,5,ph-3,2);c.fill();
+      c.fillStyle=mat===4?'#3a2400':'#11141a';c.textAlign='center';c.textBaseline='middle';
+      c.fillText(txt,2.5,-6.8);
+    }
+    c.restore();
+  }
+  return{car,bike,wheel,sticker,stickerURL,preview,scene,plateBadge,col,shade,fit,rr,CAR,BIKE,POSE};
 })();
