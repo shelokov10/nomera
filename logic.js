@@ -1,4 +1,4 @@
-/* Vybivanie nomerov 2.7.1: shared game logic */
+/* Vybivanie nomerov 2.7.2: shared game logic */
 (function(root){
 root.L=(function(){
 'use strict';
@@ -558,35 +558,55 @@ const TRK_DIFFS={
 const TRK_LENS={short:75,std:100,long:135};
 const TRK_SECS={
   rider:{id:'rider',idx:0,n:'Rider',veh:'car',sub:'\u0422\u0440\u0430\u043c\u043f\u043b\u0438\u043d\u044b \u0438 \u0441\u0430\u043b\u044c\u0442\u043e',lLbl:'\u0422\u043e\u0440\u043c\u043e\u0437 / \u043d\u0430\u043a\u043b\u043e\u043d',rLbl:'\u0413\u0430\u0437 / \u0441\u0430\u043b\u044c\u0442\u043e',icon:'\ud83d\ude97'},
-  drag:{id:'drag',idx:1,n:'\u0414\u0440\u0430\u0433 402 \u043c',veh:'car',sub:'\u0421\u0432\u0435\u0442\u043e\u0444\u043e\u0440, \u041a\u041f\u041f \u0438 \u043d\u0438\u0442\u0440\u043e',lLbl:'\u041e\u0431\u043e\u0440\u043e\u0442\u044b / \u041d\u0438\u0442\u0440\u043e',rLbl:'\u0421\u0442\u0430\u0440\u0442 / \u041f\u0435\u0440\u0435\u0434\u0430\u0447\u0430 +',icon:'\ud83d\udea6'},
-  stunt:{id:'stunt',idx:2,n:'\u0421\u0442\u0430\u043d\u0442',veh:'bike',sub:'\u0411\u0430\u043b\u0430\u043d\u0441 \u043d\u0430 \u0437\u0430\u0434\u043d\u0435\u043c \u043a\u043e\u043b\u0435\u0441\u0435',lLbl:'\u0422\u043e\u0440\u043c\u043e\u0437 (\u043e\u043f\u0443\u0441\u0442\u0438\u0442\u044c)',rLbl:'\u0413\u0430\u0437 (\u043f\u043e\u0434\u043d\u044f\u0442\u044c)',icon:'\ud83c\udfcd\ufe0f'}
+  drag:{id:'drag',idx:1,n:'\u0414\u0440\u0430\u0433 402 \u043c',veh:'car',sub:'\u0417\u0435\u043b\u0451\u043d\u044b\u0439 \u0441\u0432\u0435\u0442 \u0438 \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0438',lLbl:'\u0416\u043c\u0438 \u043d\u0430 \u0437\u0435\u043b\u0451\u043d\u044b\u0439',rLbl:'\u0416\u043c\u0438 \u043d\u0430 \u0437\u0435\u043b\u0451\u043d\u044b\u0439',icon:'\ud83d\udea6'},
+  stunt:{id:'stunt',idx:2,n:'\u0421\u0442\u0430\u043d\u0442',veh:'bike',sub:'\u0411\u0430\u043b\u0430\u043d\u0441 \u043d\u0430 \u0437\u0430\u0434\u043d\u0435\u043c \u043a\u043e\u043b\u0435\u0441\u0435',lLbl:'\u0422\u043e\u0440\u043c\u043e\u0437 (\u043e\u043f\u0443\u0441\u0442\u0438\u0442\u044c)',rLbl:'\u0413\u0430\u0437 (\u043f\u043e\u0434\u043d\u044f\u0442\u044c)',icon:'\ud83c\udfcd\ufe0f',road:true},
+  // 2.7.2: \u0444\u0438\u043d\u0438\u0448\u043d\u044b\u0439 \u0440\u044b\u0432\u043e\u043a \u2014 \u0436\u043c\u0438 \u043a\u0430\u043a \u043c\u043e\u0436\u043d\u043e \u0447\u0430\u0449\u0435. \u0422\u0435\u043c\u043f \u0432\u044b\u0448\u0435 12 \u043d\u0430\u0436\u0430\u0442\u0438\u0439 \u0432 \u0441\u0435\u043a\u0443\u043d\u0434\u0443 \u043d\u0435 \u0437\u0430\u0441\u0447\u0438\u0442\u044b\u0432\u0430\u0435\u0442\u0441\u044f (\u0437\u0430\u0449\u0438\u0442\u0430 \u043e\u0442 \u0430\u0432\u0442\u043e\u043a\u043b\u0438\u043a\u0435\u0440\u0430)
+  tap:{id:'tap',idx:3,n:'\u0413\u0430\u0437 \u0432 \u043f\u043e\u043b',veh:'car',sub:'\u0416\u043c\u0438 \u043a\u0430\u043a \u043c\u043e\u0436\u043d\u043e \u0447\u0430\u0449\u0435',lLbl:'\u0416\u043c\u0438',rLbl:'\u0416\u043c\u0438',icon:'\ud83d\udc46'}
 };
+TRK_SECS.rider.road=true;
+// 2.7.2: \u0442\u0440\u0438 \u0434\u043e\u0440\u043e\u0433\u0438 \u0434\u043b\u044f Rider \u0438 \u0421\u0442\u0430\u043d\u0442\u0430. \u0421\u0435\u0440\u0432\u0435\u0440 \u0432\u044b\u0431\u0438\u0440\u0430\u0435\u0442 \u0434\u043e\u0440\u043e\u0433\u0443 \u0441\u043b\u0443\u0447\u0430\u0439\u043d\u043e \u043d\u0430 \u0441\u0442\u0430\u0440\u0442\u0435 \u0437\u0430\u0435\u0437\u0434\u0430; \u0443 \u043a\u0430\u0436\u0434\u043e\u0439 \u0441\u0432\u043e\u0438 \u0440\u0435\u043a\u043e\u0440\u0434\u044b \u0438 \u043f\u0440\u0438\u0437\u0440\u0430\u043a\u0438
+const TRK_ROADS={
+  // pat \u2014 \u043f\u043e\u0440\u044f\u0434\u043e\u043a \u0444\u0438\u0433\u0443\u0440 Rider, ramp \u2014 \u0432\u044b\u0441\u043e\u0442\u0430 \u0442\u0440\u0430\u043c\u043f\u043b\u0438\u043d\u043e\u0432 (%), sw/sh \u2014 \u0448\u0438\u0440\u0438\u043d\u0430 \u0438 \u0432\u044b\u0441\u043e\u0442\u0430 \u0432\u043e\u043b\u043d \u0421\u0442\u0430\u043d\u0442\u0430 (%)
+  r1:{id:'r1',n:'\u041d\u0430\u0431\u0435\u0440\u0435\u0436\u043d\u0430\u044f',seed:20260271,pat:['kicker','roller','table','valley','double','crest'],ramp:100,sw:100,sh:100},
+  r2:{id:'r2',n:'\u041f\u0440\u043e\u043c\u0437\u043e\u043d\u0430',seed:20261202,pat:['table','double','kicker','table','double','valley'],ramp:112,sw:78,sh:120},
+  r3:{id:'r3',n:'\u0421\u0435\u0440\u043f\u0430\u043d\u0442\u0438\u043d',seed:20261231,pat:['roller','valley','crest','roller','kicker','crest'],ramp:92,sw:128,sh:88}
+};
+const TRK_ROAD_IDS=['r1','r2','r3'];
+// \u041e\u0431\u0443\u0447\u0435\u043d\u0438\u0435: \u0441\u0432\u043e\u044f \u043a\u043e\u0440\u043e\u0442\u043a\u0430\u044f \u0434\u043e\u0440\u043e\u0433\u0430 \u0438 \u043b\u0451\u0433\u043a\u0430\u044f \u0441\u043b\u043e\u0436\u043d\u043e\u0441\u0442\u044c, \u0440\u0435\u043a\u043e\u0440\u0434\u043e\u0432 \u043d\u0435\u0442
+const TRK_TUT={seed:20261111,diff:'yard',len:'short',reward:5000,minMs:15000};
+const TRK_TAP_GAP=5; // \u043d\u0435 \u0447\u0430\u0449\u0435 1 \u043d\u0430\u0436\u0430\u0442\u0438\u044f \u0432 5 \u0442\u0438\u043a\u043e\u0432 = 12 \u0432 \u0441\u0435\u043a\u0443\u043d\u0434\u0443
+function trkRoad(r){return TRK_ROADS[r]?r:'r1'}
+// \u043a\u043b\u044e\u0447 \u0443\u0447\u0430\u0441\u0442\u043a\u0430 \u0432 \u0440\u0435\u043a\u043e\u0440\u0434\u0430\u0445: \u0443 Rider \u0438 \u0421\u0442\u0430\u043d\u0442\u0430 \u2014 \u0441 \u0434\u043e\u0440\u043e\u0433\u043e\u0439, \u0443 \u0414\u0440\u0430\u0433\u0430 \u0438 \u00ab\u0413\u0430\u0437 \u0432 \u043f\u043e\u043b\u00bb \u0434\u043e\u0440\u043e\u0433\u0430 \u043d\u0435 \u0432\u0430\u0436\u043d\u0430
+function trkSecKey(sid,road){return TRK_SECS[sid]&&TRK_SECS[sid].road?sid+'@'+trkRoad(road):sid}
+const TRK_SEC_KEYS=(function(){const o=[];for(const sid of ['rider','drag','stunt','tap']){if(TRK_SECS[sid].road)for(const r of TRK_ROAD_IDS)o.push(sid+'@'+r);else o.push(sid)}return o})();
 const TRK_MAIN={
-  id:'main_27',
+  id:'main_272', // 2.7.2: \u043d\u043e\u0432\u0430\u044f \u0444\u0438\u0437\u0438\u043a\u0430 \u0434\u0440\u0430\u0433\u0430 \u2014 \u0440\u0435\u043a\u043e\u0440\u0434\u044b 2.7.1 \u043d\u0435 \u0441\u043c\u0435\u0448\u0438\u0432\u0430\u044e\u0442\u0441\u044f \u0441 \u043d\u043e\u0432\u044b\u043c\u0438
   n:'\u0420\u0430\u0439\u043e\u043d\u043d\u044b\u0439 \u0441\u043f\u0440\u0438\u043d\u0442',
   diff:'district',
   len:'std',
   seed:20260271,
-  secs:['rider','drag','stunt']
+  secs:['rider','drag','stunt','tap']
 };
 
-function trkScopeTrack(trackId,diff){return 'track:'+(trackId||TRK_MAIN.id)+':'+(diff||TRK_MAIN.diff)}
-function trkScopeSec(secId,diff,len){return 'sec:'+secId+':'+(diff||'district')+':'+(len||'std')}
+// 2.7.2: \u0442\u0430\u0431\u043b\u0438\u0446\u0430 \u0442\u0440\u0430\u0441\u0441\u044b \u0441\u0432\u043e\u044f \u0443 \u043a\u0430\u0436\u0434\u043e\u0439 \u0434\u043e\u0440\u043e\u0433\u0438; \u0442\u0430\u0431\u043b\u0438\u0446\u0430 \u0443\u0447\u0430\u0441\u0442\u043a\u0430 \u2014 \u043f\u043e \u043a\u043b\u044e\u0447\u0443 \u0443\u0447\u0430\u0441\u0442\u043a\u0430 (Rider \u0438 \u0421\u0442\u0430\u043d\u0442 \u0441 \u0434\u043e\u0440\u043e\u0433\u043e\u0439)
+function trkScopeTrack(road,diff){return 'trk272:'+trkRoad(road)+':'+(diff||TRK_MAIN.diff)}
+function trkScopeSec(secId,diff,len,road){return 'sec272:'+trkSecKey(secId,road)+':'+(diff||'district')+':'+(len||'std')}
 
 // \u041f\u043e\u0441\u0442\u0440\u043e\u0435\u043d\u0438\u0435 \u0441\u043f\u0435\u0446\u0438\u0444\u0438\u043a\u0430\u0446\u0438\u0438 \u0443\u0447\u0430\u0441\u0442\u043a\u0430 \u0438\u0437 \u0437\u0435\u0440\u043d\u0430 (100% \u0434\u0435\u0442\u0435\u0440\u043c\u0438\u043d\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u043e, \u0434\u0430\u043d\u043d\u044b\u0435 \u043e\u0442\u0434\u0435\u043b\u0435\u043d\u044b \u043e\u0442 \u043b\u043e\u0433\u0438\u043a\u0438)
 function trkBuildSectionSpec(secId,seed,diff,len){
   const df=TRK_DIFFS[diff]||TRK_DIFFS.district;
   const ln=TRK_LENS[len]||100;
-  const s0=((seed>>>0)^((secId==='rider'?0x11a7:secId==='drag'?0x22b8:0x33c9)))>>>0;
+  const s0=((seed>>>0)^((secId==='rider'?0x11a7:secId==='drag'?0x22b8:secId==='tap'?0x44da:0x33c9)))>>>0;
   const rng=trkRng(s0);
+  let rd=TRK_ROADS.r1;for(const k of TRK_ROAD_IDS)if(TRK_ROADS[k].seed===(seed>>>0))rd=TRK_ROADS[k];
   if(secId==='rider'){
     const endX=Math.floor(4700000*ln/100);
     const pts=[{x:0,y:0,k:'flat'},{x:440000,y:0,k:'flat'}];
     let x=440000,y=0,idx=0;
-    const patterns=['kicker','roller','table','valley','double','crest'];
+    const patterns=rd.pat;
     while(x<endX-560000){
       const pat=patterns[(idx+rng(2))%patterns.length];
-      const rm=df.rampMul;
+      const rm=Math.floor(df.rampMul*rd.ramp/100);
       if(pat==='kicker'){
         const w1=190000+rng(40000),h=Math.floor((78000+rng(26000))*rm/100);
         pts.push({x:x+Math.floor(w1*55/100),y:y-Math.floor(h*35/100),k:'ramp'});
@@ -644,16 +664,20 @@ function trkBuildSectionSpec(secId,seed,diff,len){
   }
   if(secId==='drag'){
     const endX=Math.floor(402000*ln/100); // 402 000 \u043c\u043c = 402 \u043c
-    const greenTick=90+(s0%18); // 1.50..1.78 \u0441 \u0441\u0432\u0435\u0442\u043e\u0444\u043e\u0440 (\u043e\u0434\u0438\u043d\u0430\u043a\u043e\u0432 \u0434\u043b\u044f \u043a\u043e\u043d\u043a\u0440\u0435\u0442\u043d\u043e\u0433\u043e \u0437\u0435\u0440\u043d\u0430 \u0442\u0440\u0430\u0441\u0441\u044b!)
+    const greenTick=90+(s0%18); // \u043f\u043e \u0443\u043c\u043e\u043b\u0447\u0430\u043d\u0438\u044e; \u0432 \u0437\u0430\u0435\u0437\u0434\u0435 \u0437\u0435\u043b\u0451\u043d\u044b\u0439 \u0432\u044b\u0431\u0438\u0440\u0430\u0435\u0442\u0441\u044f \u0441\u043b\u0443\u0447\u0430\u0439\u043d\u043e (TRK_GT_MIN..MAX) \u0438 \u043f\u0438\u0448\u0435\u0442\u0441\u044f \u0432 \u0437\u0430\u043f\u0438\u0441\u044c
     return {id:'drag',seed:s0,diff:df.id,len:len||'std',endX,greenTick,tol:df.dragTol};
+  }
+  if(secId==='tap'){
+    const endX=Math.floor(120000*ln/100); // 120 \u043c \u0444\u0438\u043d\u0438\u0448\u043d\u043e\u0433\u043e \u0440\u044b\u0432\u043a\u0430
+    return {id:'tap',seed:s0,diff:df.id,len:len||'std',endX,gap:TRK_TAP_GAP};
   }
   // stunt
   const endX=Math.floor(4100000*ln/100);
   const pts=[{x:0,y:0,k:'flat'},{x:380000,y:0,k:'flat'}];
   let x=380000;
   while(x<endX-420000){
-    const w=210000+rng(70000);
-    const h=Math.floor((18000+rng(20000))*df.stuntWave/100);
+    const w=Math.floor((210000+rng(70000))*rd.sw/100);
+    const h=Math.floor(Math.floor((18000+rng(20000))*df.stuntWave/100)*rd.sh/100);
     pts.push({x:x+w,y:-h,k:'wave'});
     pts.push({x:x+w*2,y:Math.floor(h*45/100),k:'wave'});
     pts.push({x:x+w*3,y:0,k:'flat'});
@@ -700,9 +724,11 @@ function trkCreateSection(spec){
     // \u043f\u043e\u043b\u044f \u0414\u0440\u0430\u0433\u0430
     stage:'tree',light:0,rpm:1150,gear:0,launched:false,rtMs:-1,launchGrade:'',
     shifts:[],nitroUsed:false,nitroTicks:0,nitroGrade:'',lastPop:'',popTicks:0,
-    prevR:false,prevL:false,carryR:false,
+    prevR:false,prevL:false,carryR:false,prevAny:true,penMs:0,falseStarts:0,clutch:0,
     // \u043f\u043e\u043b\u044f \u0421\u0442\u0430\u043d\u0442\u0430
-    flatTicks:0,sweetTicks:0,wheelieTicks:0,maxAng:0
+    flatTicks:0,sweetTicks:0,wheelieTicks:0,maxAng:0,
+    // \u043f\u043e\u043b\u044f \u00ab\u0413\u0430\u0437 \u0432 \u043f\u043e\u043b\u00bb
+    taps:0,lastTap:-99,peakRate:0,tapQ:0
   };
 
   function reset(){
@@ -710,8 +736,9 @@ function trkCreateSection(spec){
     st.x=0;st.y=0;st.vx=0;st.vy=0;st.ang=0;st.va=0;st.air=false;st.airTicks=0;st.flipAcc=0;st.flips=0;st.goodLands=0;st.sloppyLands=0;
     st.stage='tree';st.light=0;st.rpm=1150;st.gear=0;st.launched=false;st.rtMs=-1;st.launchGrade='';
     st.shifts=[];st.nitroUsed=false;st.nitroTicks=0;st.nitroGrade='';st.lastPop='';st.popTicks=0;
-    st.prevR=false;st.prevL=false;st.carryR=false;
+    st.prevR=false;st.prevL=false;st.carryR=false;st.prevAny=true;st.penMs=0;st.falseStarts=0;st.clutch=0;
     st.flatTicks=0;st.sweetTicks=0;st.wheelieTicks=0;st.maxAng=0;
+    st.taps=0;st.lastTap=-99;st.peakRate=0;st.tapQ=0;
     if(id==='rider'){st.vx=165000}
     else if(id==='stunt'){st.vx=175000}
   }
@@ -800,105 +827,72 @@ function trkCreateSection(spec){
     }
   }
 
+  // 2.7.2: \u0434\u0440\u0430\u0433 \u043e\u0434\u043d\u0438\u043c \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u043c. \u0422\u0430\u043f (\u043b\u044e\u0431\u0430\u044f \u0441\u0442\u043e\u0440\u043e\u043d\u0430) \u043d\u0430 \u0437\u0435\u043b\u0451\u043d\u044b\u0439 \u0441\u0432\u0435\u0442 \u2014 \u0441\u0442\u0430\u0440\u0442, \u043f\u043e\u0442\u043e\u043c \u0442\u0430\u043f, \u043a\u043e\u0433\u0434\u0430 \u0441\u0442\u0440\u0435\u043b\u043a\u0430
+  // \u0442\u0430\u0445\u043e\u043c\u0435\u0442\u0440\u0430 \u0432 \u0437\u0435\u043b\u0451\u043d\u043e\u0439 \u0437\u043e\u043d\u0435, \u2014 \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0430. \u041d\u0438\u0442\u0440\u043e \u043d\u0435\u0442. \u0421\u0435\u043a\u0443\u043d\u0434\u043e\u043c\u0435\u0440 \u0438\u0434\u0451\u0442 \u0441 \u0437\u0435\u043b\u0451\u043d\u043e\u0433\u043e, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u0440\u0435\u0430\u043a\u0446\u0438\u044f \u2014 \u0447\u0430\u0441\u0442\u044c \u0432\u0440\u0435\u043c\u0435\u043d\u0438.
+  // \u0424\u0430\u043b\u044c\u0441\u0442\u0430\u0440\u0442 (\u0442\u0430\u043f \u0434\u043e \u0437\u0435\u043b\u0451\u043d\u043e\u0433\u043e \u0438\u043b\u0438 \u0431\u044b\u0441\u0442\u0440\u0435\u0435 100 \u043c\u0441 \u043f\u043e\u0441\u043b\u0435 \u043d\u0435\u0433\u043e) \u2014 \u0448\u0442\u0440\u0430\u0444 +0,6 \u0441, \u0443\u0447\u0430\u0441\u0442\u043e\u043a \u043d\u0435 \u043f\u0440\u043e\u0438\u0433\u0440\u0430\u043d.
+  // \u041f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435: \u00ab\u0441\u0446\u0435\u043f\u043b\u0435\u043d\u0438\u0435\u00bb \u0431\u0435\u0437 \u0442\u044f\u0433\u0438 \u2014 \u0438\u0434\u0435\u0430\u043b\u044c\u043d\u043e 2 \u0442\u0438\u043a\u0430, \u0445\u043e\u0440\u043e\u0448\u043e 6, \u0440\u0430\u043d\u043e/\u043f\u043e\u0437\u0434\u043d\u043e 11; \u0440\u0430\u043d\u043d\u0435\u0435 \u0435\u0449\u0451 \u0438 \u0440\u043e\u043d\u044f\u0435\u0442 \u043e\u0431\u043e\u0440\u043e\u0442\u044b
+  // \u043d\u0438\u0436\u0435 \u0440\u0430\u0431\u043e\u0447\u0435\u0439 \u0437\u043e\u043d\u044b, \u043f\u043e\u0437\u0434\u043d\u0435\u0435 \u0443\u043f\u0438\u0440\u0430\u0435\u0442\u0441\u044f \u0432 \u043e\u0442\u0441\u0435\u0447\u043a\u0443. \u0418\u0434\u0435\u0430\u043b\u044c\u043d\u044b\u0439 \u0437\u0430\u0435\u0437\u0434 ~10,2 \u0441, \u0441\u0440\u0435\u0434\u043d\u0438\u0439 ~11, \u0441\u043b\u0430\u0431\u044b\u0439 ~12+.
   function stepDrag(r,l){
     st.ticks++;
-    if(st.ticks===1&&r)st.carryR=true;
-    if(!r)st.carryR=false;
-    const rEdge=r&&!st.prevR&&!st.carryR;
-    const lEdge=l&&!st.prevL;
+    const any=r||l;
+    const tap=any&&!st.prevAny;
+    st.prevAny=any;
     const gt=spec.greenTick;
     if(st.ticks<gt){
-      // \u0421\u0432\u0435\u0442\u043e\u0444\u043e\u0440: 3 \u0436\u0451\u043b\u0442\u044b\u0445 -> \u0437\u0435\u043b\u0451\u043d\u044b\u0439
       const rem=gt-st.ticks;
       st.light=rem>66?0:rem>44?1:rem>22?2:3;
-      // \u0423\u0434\u0435\u0440\u0436\u0430\u043d\u0438\u0435 \u043f\u0440\u0430\u0432\u043e\u0433\u043e \u0441 \u043f\u0440\u0435\u0434\u044b\u0434\u0443\u0449\u0435\u0433\u043e \u0443\u0447\u0430\u0441\u0442\u043a\u0430 \u043d\u0435 \u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044f \u0444\u0430\u043b\u044c\u0441\u0442\u0430\u0440\u0442\u043e\u043c, \u0442\u043e\u043b\u044c\u043a\u043e \u043d\u043e\u0432\u043e\u0435 \u043d\u0430\u0436\u0430\u0442\u0438\u0435 \u043f\u043e\u0441\u043b\u0435 0,25 \u0441
-      if(rEdge&&st.ticks>15){
-        st.failed=true;st.why='\u0424\u0430\u043b\u044c\u0441\u0442\u0430\u0440\u0442 \u043d\u0430 \u0441\u0432\u0435\u0442\u043e\u0444\u043e\u0440\u0435';return;
-      }
-      if(l)st.rpm=Math.min(8400,st.rpm+195);
-      else st.rpm=Math.max(1100,st.rpm-135);
+      st.rpm=Math.max(1100,Math.min(2400,st.rpm+(st.ticks%40<20?40:-40)));
+      if(tap&&st.ticks>15){st.penMs+=600;st.falseStarts++;st.lastPop='\u0424\u0410\u041b\u042c\u0421\u0422\u0410\u0420\u0422 +0,6 \u0441';st.popTicks=50}
       st.pct=0;
       return;
     }
-    // \u0417\u0435\u043b\u0451\u043d\u044b\u0439 \u0433\u043e\u0440\u0438\u0442 \u2014 \u0441\u0435\u043a\u0443\u043d\u0434\u043e\u043c\u0435\u0440 \u0434\u0440\u0430\u0433\u0430 \u043f\u043e\u0448\u0451\u043b \u0441 0,000 \u0441!
     st.light=4;
     st.raceTicks++;
     const prevX=st.x;
+    const tol=spec.tol||100;
     if(!st.launched){
-      if(l)st.rpm=Math.min(8400,st.rpm+170);
-      else st.rpm=Math.max(1100,st.rpm-115);
-      // \u0421\u0442\u0430\u0440\u0442 \u043f\u043e \u043d\u0430\u0436\u0430\u0442\u0438\u044e \u043f\u0440\u0430\u0432\u043e\u0439 \u0441\u0442\u043e\u0440\u043e\u043d\u044b (\u0438\u043b\u0438 \u0441\u0440\u0430\u0437\u0443 \u0435\u0441\u043b\u0438 \u0437\u0430\u0436\u0430\u043b \u0443\u0436\u0435 \u043d\u0430 \u0441\u0430\u043c\u043e\u043c \u0437\u0435\u043b\u0451\u043d\u043e\u043c \u0431\u0435\u0437 \u043f\u0435\u0440\u0435\u043d\u043e\u0441\u0430 \u0441 Rider)
-      if((r&&!st.carryR)){
+      if(tap){
         st.launched=true;st.stage='race';st.gear=1;
         st.rtMs=Math.round(((st.raceTicks-1)*1000)/TRK_HZ);
-        const tol=spec.tol||100;
-        const sweetLo=5600-Math.floor((450*tol)/100),sweetHi=6200+Math.floor((450*tol)/100);
-        if(st.rpm>=sweetLo&&st.rpm<=sweetHi){
-          st.launchGrade='\u0418\u0434\u0435\u0430\u043b\u044c\u043d\u043e';st.vx=9400;st.lastPop='\u0418\u0414\u0415\u0410\u041b\u042c\u041d\u042b\u0419 \u0421\u0422\u0410\u0420\u0422!';st.popTicks=48;
-        }else if(st.rpm>=4400&&st.rpm<=7100){
-          st.launchGrade='\u0425\u043e\u0440\u043e\u0448\u043e';st.vx=6400;st.lastPop='\u0425\u041e\u0420\u041e\u0428\u0418\u0419 \u0421\u0422\u0410\u0420\u0422';st.popTicks=40;
-        }else if(st.rpm>7100){
-          st.launchGrade='\u041f\u0440\u043e\u0431\u0443\u043a\u0441\u043e\u0432\u043a\u0430';st.vx=3200;st.lastPop='\u0411\u0423\u041a\u0421 \u041d\u0410 \u0421\u0422\u0410\u0420\u0422\u0415';st.popTicks=44;
-        }else{
-          st.launchGrade='\u0421\u043b\u0430\u0431\u044b\u0435 \u043e\u0431\u043e\u0440\u043e\u0442\u044b';st.vx=3600;st.lastPop='\u041c\u0410\u041b\u041e \u041e\u0411\u041e\u0420\u041e\u0422\u041e\u0412';st.popTicks=44;
-        }
+        if(st.rtMs<100){st.penMs+=600;st.falseStarts++;st.launchGrade='\u0424\u0430\u043b\u044c\u0441\u0442\u0430\u0440\u0442';st.lastPop='\u0424\u0410\u041b\u042c\u0421\u0422\u0410\u0420\u0422 +0,6 \u0441';st.popTicks=50}
+        else if(st.rtMs<=220){st.launchGrade='\u0418\u0434\u0435\u0430\u043b\u044c\u043d\u043e';st.lastPop='\u0421\u0422\u0410\u0420\u0422!';st.popTicks=30}
+        else if(st.rtMs<=400){st.launchGrade='\u0425\u043e\u0440\u043e\u0448\u043e';st.lastPop='\u0421\u0422\u0410\u0420\u0422';st.popTicks=26}
+        else{st.launchGrade='\u041f\u043e\u0437\u0434\u043d\u043e';st.lastPop='\u041f\u041e\u0417\u0414\u041d\u041e';st.popTicks=30}
       }else if(st.raceTicks>300){
         st.failed=true;st.why='\u041f\u0440\u043e\u0441\u043f\u0430\u043b \u0437\u0435\u043b\u0451\u043d\u044b\u0439 \u0441\u0438\u0433\u043d\u0430\u043b';return;
       }else{
+        st.rpm=Math.max(1100,st.rpm-20);
         return;
       }
-    }else{
-      // \u041f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435 \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0438 \u0432\u0432\u0435\u0440\u0445 (\u043f\u0440\u0430\u0432\u0430\u044f \u043f\u043e\u043b\u043e\u0432\u0438\u043d\u0430)
-      if(rEdge&&st.gear<5){
-        const tol=spec.tol||100;
-        const pLo=7200-Math.floor((340*tol)/100),pHi=7520+Math.floor((340*tol)/100);
-        const gLo=6650-Math.floor((380*tol)/100),gHi=7900+Math.floor((300*tol)/100);
-        let gr='\u0420\u0430\u043d\u043e';
-        if(st.rpm>=pLo&&st.rpm<=pHi){
-          gr='\u0418\u0434\u0435\u0430\u043b\u044c\u043d\u043e';st.vx+=1950;st.lastPop='\u0418\u0414\u0415\u0410\u041b\u042c\u041d\u041e '+(st.gear)+'\u2192'+(st.gear+1);st.popTicks=42;
-        }else if(st.rpm>=gLo&&st.rpm<=gHi){
-          gr='\u0425\u043e\u0440\u043e\u0448\u043e';st.vx+=850;st.lastPop='\u0425\u041e\u0420\u041e\u0428\u041e '+(st.gear)+'\u2192'+(st.gear+1);st.popTicks=36;
-        }else if(st.rpm>gHi){
-          gr='\u041f\u043e\u0437\u0434\u043d\u043e';st.vx-=650;st.lastPop='\u041e\u0422\u0421\u0415\u0427\u041a\u0410!';st.popTicks=38;
-        }else{
-          gr='\u0420\u0430\u043d\u043e';st.vx-=1350;st.lastPop='\u0420\u0410\u041d\u041e '+(st.gear)+'\u2192'+(st.gear+1);st.popTicks=38;
-        }
-        st.shifts.push({from:st.gear,to:st.gear+1,rpm:st.rpm,grade:gr});
-        st.gear++;
-      }
-      // \u041e\u0434\u0438\u043d\u043e\u0447\u043d\u043e\u0435 \u043d\u0438\u0442\u0440\u043e (\u043b\u0435\u0432\u0430\u044f \u043f\u043e\u043b\u043e\u0432\u0438\u043d\u0430)
-      if(lEdge&&!st.nitroUsed){
-        st.nitroUsed=true;st.nitroTicks=84;
-        if(st.gear===1){st.nitroGrade='\u0411\u0443\u043a\u0441 (1-\u044f)';st.lastPop='\u041d\u0418\u0422\u0420\u041e \u0412 \u0411\u0423\u041a\u0421!';st.popTicks=44}
-        else if(st.gear===2){st.nitroGrade='\u0420\u0430\u043d\u043e\u0432\u0430\u0442\u043e (2-\u044f)';st.lastPop='\u041d\u0418\u0422\u0420\u041e!';st.popTicks=44}
-        else if(st.gear===3||st.gear===4){st.nitroGrade='\u0412\u043e\u0432\u0440\u0435\u043c\u044f ('+st.gear+'-\u044f)';st.lastPop='\u041d\u0418\u0422\u0420\u041e \u0412 \u041f\u041e\u041b!';st.popTicks=48}
-        else{st.nitroGrade='\u041f\u043e\u0437\u0434\u043d\u043e\u0432\u0430\u0442\u043e (5-\u044f)';st.lastPop='\u041d\u0418\u0422\u0420\u041e!';st.popTicks=44}
-      }
+    }else if(tap&&st.gear<5&&st.clutch===0){
+      const pLo=7050-Math.floor((260*tol)/100),pHi=7550+Math.floor((260*tol)/100);
+      const gLo=6600-Math.floor((300*tol)/100),gHi=7950+Math.floor((150*tol)/100);
+      let gr;
+      if(st.rpm>=pLo&&st.rpm<=pHi){gr='\u0418\u0434\u0435\u0430\u043b\u044c\u043d\u043e';st.clutch=2;st.lastPop='\u0418\u0414\u0415\u0410\u041b\u042c\u041d\u041e';st.popTicks=34}
+      else if(st.rpm>=gLo&&st.rpm<=gHi){gr='\u0425\u043e\u0440\u043e\u0448\u043e';st.clutch=6;st.lastPop='\u0425\u041e\u0420\u041e\u0428\u041e';st.popTicks=30}
+      else if(st.rpm>gHi){gr='\u041f\u043e\u0437\u0434\u043d\u043e';st.clutch=11;st.lastPop='\u041f\u041e\u0417\u0414\u041d\u041e';st.popTicks=32}
+      else{gr='\u0420\u0430\u043d\u043e';st.clutch=11;st.lastPop='\u0420\u0410\u041d\u041e';st.popTicks=32}
+      st.shifts.push({from:st.gear,to:st.gear+1,rpm:st.rpm,grade:gr});
+      st.gear++;
     }
-    // \u041a\u0440\u0438\u0432\u0430\u044f \u0442\u044f\u0433\u0438 \u043f\u043e \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0430\u043c (\u0441\u043a\u043e\u0440\u043e\u0441\u0442\u044c \u0432 \u043c\u043c/\u0441: 54 000 = 194 \u043a\u043c/\u0447, \u0447\u0435\u0441\u0442\u043d\u044b\u0435 402 \u043c ~ 10,2..12,6 \u0441)
-    const gearMax=[0,15400,24800,34600,44200,54500];
-    const gearAcc=[0,365,280,220,175,136];
+    const gearMax=[0,18000,29500,41000,53000,66000];
+    const gearAcc=[0,250,185,140,110,90];
     const gMax=gearMax[st.gear];
     st.rpm=Math.min(8350,Math.max(1900,Math.floor((st.vx*7850)/gMax)));
     let acc=gearAcc[st.gear];
-    if(st.rpm<3900)acc=Math.floor(acc*52/100);
-    else if(st.rpm>=5600&&st.rpm<=7750)acc=Math.floor(acc*122/100);
-    else if(st.rpm>=8120)acc=14; // \u0443\u043f\u0451\u0440\u0441\u044f \u0432 \u043e\u0442\u0441\u0435\u0447\u043a\u0443!
-    if(st.nitroTicks>0){
-      st.nitroTicks--;
-      const mul=st.gear===1?65:st.gear===2?145:(st.gear===3||st.gear===4)?235:175;
-      acc+=mul;
-    }
-    // \u0421\u043e\u043f\u0440\u043e\u0442\u0438\u0432\u043b\u0435\u043d\u0438\u0435 \u0432\u043e\u0437\u0434\u0443\u0445\u0430
-    const dragLoss=Math.floor((st.vx*st.vx)/38000000);
+    if(st.clutch>0){st.clutch--;acc=0}
+    else if(st.rpm<4200)acc=Math.floor(acc*50/100);
+    else if(st.rpm>=5600&&st.rpm<=7750)acc=Math.floor(acc*115/100);
+    if(st.rpm>=8120)acc=0; // \u043e\u0442\u0441\u0435\u0447\u043a\u0430
+    const dragLoss=Math.floor((st.vx*st.vx)/60000000);
     st.vx=Math.max(0,st.vx+acc-dragLoss);
-    if(st.nitroTicks===0&&st.vx>gMax+1200)st.vx-=190;
+    if(st.vx>gMax+600)st.vx=gMax+600;
     st.x+=Math.floor(st.vx/TRK_HZ);
     if(st.popTicks>0)st.popTicks--;
     st.pct=Math.min(100,Math.floor((st.x*100)/spec.endX));
     if(st.x>=spec.endX){
       st.done=true;st.pct=100;
-      st.timeMs=finishInterp(prevX,st.x,spec.endX,st.raceTicks);
+      st.timeMs=finishInterp(prevX,st.x,spec.endX,st.raceTicks)+st.penMs;
     }else if(st.ticks>=TRK_MAX_TICKS){
       st.failed=true;st.why='\u0412\u0440\u0435\u043c\u044f \u0434\u0440\u0430\u0433\u0430 \u0432\u044b\u0448\u043b\u043e';
     }
@@ -977,11 +971,38 @@ function trkCreateSection(spec){
     }
   }
 
+  // 2.7.2: \u00ab\u0413\u0430\u0437 \u0432 \u043f\u043e\u043b\u00bb. \u041a\u0430\u0436\u0434\u043e\u0435 \u043d\u043e\u0432\u043e\u0435 \u043d\u0430\u0436\u0430\u0442\u0438\u0435 \u043b\u044e\u0431\u043e\u0439 \u043f\u043e\u043b\u043e\u0432\u0438\u043d\u044b \u0434\u0430\u0451\u0442 \u0440\u044b\u0432\u043e\u043a, \u0431\u0435\u0437 \u043d\u0430\u0436\u0430\u0442\u0438\u0439 \u043c\u0430\u0448\u0438\u043d\u0430 \u043a\u0430\u0442\u0438\u0442\u0441\u044f \u0438 \u0442\u043e\u0440\u043c\u043e\u0437\u0438\u0442.
+  // \u041d\u0430\u0436\u0430\u0442\u0438\u044f \u0447\u0430\u0449\u0435, \u0447\u0435\u043c \u0440\u0430\u0437 \u0432 TRK_TAP_GAP \u0442\u0438\u043a\u043e\u0432 (12 \u0432 \u0441\u0435\u043a\u0443\u043d\u0434\u0443), \u043d\u0435 \u0437\u0430\u0441\u0447\u0438\u0442\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u2014 \u0438 \u0441\u0435\u0440\u0432\u0435\u0440 \u044d\u0442\u043e \u043f\u0440\u043e\u0432\u0435\u0440\u044f\u0435\u0442 \u0442\u043e\u0439 \u0436\u0435 \u0441\u0438\u043c\u0443\u043b\u044f\u0446\u0438\u0435\u0439.
+  // \u0422\u0435\u043c\u043f 12/\u0441 \u2014 ~5,9 \u0441, 10/\u0441 \u2014 ~6,5 \u0441, 7/\u0441 \u2014 ~8 \u0441.
+  function stepTap(r,l){
+    st.ticks++;st.raceTicks=st.ticks;
+    const prevX=st.x;
+    const tapEdge=(r&&!st.prevR)||(l&&!st.prevL);
+    // \u0441\u043b\u0438\u0448\u043a\u043e\u043c \u0447\u0430\u0441\u0442\u043e\u0435 \u043d\u0430\u0436\u0430\u0442\u0438\u0435 \u043d\u0435 \u043f\u0440\u043e\u043f\u0430\u0434\u0430\u0435\u0442, \u0430 \u0436\u0434\u0451\u0442 \u0441\u0432\u043e\u0435\u0439 \u043e\u0447\u0435\u0440\u0435\u0434\u0438: \u0442\u0435\u043c\u043f \u0432\u044b\u0448\u0435 12/\u0441 \u043f\u0440\u043e\u0441\u0442\u043e \u0440\u0430\u0432\u0435\u043d 12/\u0441
+    if(tapEdge)st.tapQ=1;
+    if(st.tapQ&&st.ticks-st.lastTap>=(spec.gap||TRK_TAP_GAP)){
+      st.tapQ=0;st.lastTap=st.ticks;st.taps++;
+      st.vx+=Math.max(500,2400-Math.floor(st.vx/24));
+    }
+    st.vx-=Math.floor(st.vx/80);
+    if(st.vx<0)st.vx=0;
+    st.x+=Math.floor(st.vx/TRK_HZ);
+    if(st.popTicks>0)st.popTicks--;
+    st.pct=Math.min(100,Math.floor((st.x*100)/spec.endX));
+    if(st.x>=spec.endX){
+      st.done=true;st.pct=100;
+      st.timeMs=finishInterp(prevX,st.x,spec.endX,st.raceTicks);
+    }else if(st.ticks>=TRK_MAX_TICKS){
+      st.failed=true;st.why='\u0412\u0440\u0435\u043c\u044f \u0440\u044b\u0432\u043a\u0430 \u0432\u044b\u0448\u043b\u043e';
+    }
+  }
+
   function step(inp){
     if(st.done||st.failed)return st;
     const v=inp&3,r=(v&1)!==0,l=(v&2)!==0;
     if(id==='rider')stepRider(r,l);
     else if(id==='drag')stepDrag(r,l);
+    else if(id==='tap')stepTap(r,l);
     else stepStunt(r,l);
     st.prevR=r;st.prevL=l;
     return st;
@@ -1002,10 +1023,13 @@ function trkCreateSection(spec){
     }
     if(id==='drag'){
       return {
-        id,timeMs:st.timeMs,rtMs:st.rtMs,launchGrade:st.launchGrade,
-        shifts:st.shifts.slice(),nitroUsed:st.nitroUsed,nitroGrade:st.nitroGrade||'\u041d\u0435 \u043d\u0430\u0436\u0430\u0442\u043e',
+        id,timeMs:st.timeMs,rtMs:st.rtMs,launchGrade:st.launchGrade,penMs:st.penMs,falseStarts:st.falseStarts,
+        shifts:st.shifts.slice(),
         topKmh:Math.round((st.vx*36)/10000)
       };
+    }
+    if(id==='tap'){
+      return {id,timeMs:st.timeMs,taps:st.taps,rate:st.timeMs>0?Math.round((st.taps*10000)/st.timeMs)/10:0};
     }
     const wPct=st.ticks>0?Math.round((st.wheelieTicks*100)/st.ticks):0;
     const sPct=st.ticks>0?Math.round((st.sweetTicks*100)/st.ticks):0;
@@ -1029,7 +1053,20 @@ function trkCreateSection(spec){
 }
 
 // \u041f\u0440\u043e\u0433\u043e\u043d \u043e\u0434\u043d\u043e\u0433\u043e \u0443\u0447\u0430\u0441\u0442\u043a\u0430 \u043f\u043e RLE-\u0441\u0442\u0440\u043e\u043a\u0435 \u0438\u043b\u0438 \u043c\u0430\u0441\u0441\u0438\u0432\u0443 \u0432\u0445\u043e\u0434\u043e\u0432 (\u0441\u0435\u0440\u0432\u0435\u0440\u043d\u0430\u044f \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 + \u043a\u0430\u0434\u0440\u044b \u043f\u0440\u0438\u0437\u0440\u0430\u043a\u0430 \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435)
+// 2.7.2: \u0443 \u0434\u0440\u0430\u0433\u0430 \u0437\u0435\u043b\u0451\u043d\u044b\u0439 \u0441\u0432\u0435\u0442 \u0432 \u043a\u0430\u0436\u0434\u043e\u043c \u0437\u0430\u0435\u0437\u0434\u0435 \u0441\u0432\u043e\u0439. \u0417\u0430\u043f\u0438\u0441\u044c \u0434\u0440\u0430\u0433\u0430 \u043d\u0430\u0447\u0438\u043d\u0430\u0435\u0442\u0441\u044f \u0441 \u00abG<\u0442\u0438\u043a \u0437\u0435\u043b\u0451\u043d\u043e\u0433\u043e>:\u00bb
+const TRK_GT_MIN=72,TRK_GT_MAX=132;
+function trkSplitReplay(spec,inputs){
+  if(typeof inputs!=='string')return {spec,inputs};
+  const m=/^G(\d{2,3}):/.exec(inputs);
+  if(!m)return {spec,inputs};
+  const gt=parseInt(m[1],10);
+  if(spec.id!=='drag'||gt<TRK_GT_MIN||gt>TRK_GT_MAX)return {spec:null,inputs:null};
+  return {spec:Object.assign({},spec,{greenTick:gt}),inputs:inputs.slice(m[0].length)};
+}
 function trkSimSection(spec,inputs,withFrames){
+  const sp=trkSplitReplay(spec,inputs);
+  if(!sp.spec)return {ok:false,err:'bad_green'};
+  spec=sp.spec;inputs=sp.inputs;
   const arr=typeof inputs==='string'?trkUnpackInputs(inputs,TRK_MAX_TICKS):Array.isArray(inputs)?inputs:null;
   if(!arr||!arr.length||arr.length>TRK_MAX_TICKS)return {ok:false,err:'bad_inputs'};
   const sec=trkCreateSection(spec);
@@ -1060,7 +1097,8 @@ function trkVerifyRun(p){
   const mode=p.mode==='practice'?'practice':'normal';
   const diff=TRK_DIFFS[p.diff]?p.diff:TRK_MAIN.diff;
   const len=TRK_LENS[p.len]?p.len:TRK_MAIN.len;
-  const seed=Number.isInteger(p.seed)?(p.seed>>>0):TRK_MAIN.seed;
+  const road=trkRoad(p.road);
+  const seed=Number.isInteger(p.seed)?(p.seed>>>0):TRK_ROADS[road].seed;
   const reps=Array.isArray(p.replays)?p.replays:[];
   if(mode==='practice'){
     const secId=TRK_SECS[p.sec]?p.sec:'rider';
@@ -1069,7 +1107,7 @@ function trkVerifyRun(p){
     const res=trkSimSection(spec,reps[0],false);
     if(!res.ok)return res;
     return {
-      ok:true,mode,secId,diff,len,seed,clean:false,
+      ok:true,mode,secId,road,diff,len,seed,clean:false,
       secMs:[res.timeMs],totalMs:res.timeMs,ticks:res.ticks,
       summaries:[res.summary],replays:[reps[0]]
     };
@@ -1089,10 +1127,10 @@ function trkVerifyRun(p){
     totalTicks+=res.ticks;
   }
   return {
-    ok:true,mode:'normal',trackId:TRK_MAIN.id,diff,len,seed,
+    ok:true,mode:'normal',trackId:TRK_MAIN.id,road,diff,len,seed,
     clean:!p.usedCp,
     secMs,totalMs,ticks:totalTicks,
-    summaries,replays:reps.slice(0,3)
+    summaries,replays:reps.slice(0,order.length)
   };
 }
 
@@ -1107,36 +1145,29 @@ function trkRecordBotSection(spec,skill){
     if(spec.id==='rider'){
       if(!st.air){
         v=1; // \u0433\u0430\u0437 \u043d\u0430 \u0437\u0435\u043c\u043b\u0435
+      }else if(sk===2){
+        // \u0441\u0438\u043b\u044c\u043d\u044b\u0439: \u0434\u0435\u0440\u0436\u0438\u0442 \u043a\u0443\u0437\u043e\u0432 \u0440\u043e\u0432\u043d\u043e \u043f\u043e \u0433\u043e\u0440\u0438\u0437\u043e\u043d\u0442\u0443, \u0447\u0438\u0441\u0442\u043e \u043f\u0440\u0438\u0437\u0435\u043c\u043b\u044f\u0435\u0442\u0441\u044f
+        const d=((st.ang+2048)&TRK_ANG_MASK)-2048;
+        v=d>90?1:d<-90?2:0;
       }else{
         const g=trkSamplePts(spec.pts,st.x+Math.floor(st.vx*10/TRK_HZ));
         const diff=trkAngDiff(st.ang,g.ang);
-        const h=g.y-st.y;
-        // \u0421\u0438\u043b\u044c\u043d\u044b\u0439 \u0431\u043e\u0442 \u043a\u0440\u0443\u0442\u0438\u0442 \u0441\u0430\u043b\u044c\u0442\u043e \u043d\u0430 \u0432\u044b\u0441\u043e\u043a\u0438\u0445 \u0442\u0440\u0430\u043c\u043f\u043b\u0438\u043d\u0430\u0445, \u0430\u043a\u043a\u0443\u0440\u0430\u0442\u043d\u044b\u0439 \u0434\u0435\u0440\u0436\u0438\u0442 \u043a\u0443\u0437\u043e\u0432 \u0440\u043e\u0432\u043d\u043e \u043f\u043e \u0441\u043a\u043b\u043e\u043d\u0443
-        if(sk===2&&h>92000&&st.airTicks<18&&Math.abs(st.flipAcc)<2800){
-          v=1;
-        }else if(diff>150){
-          v=1; // \u0432\u044b\u0440\u043e\u0432\u043d\u044f\u0442\u044c \u043d\u043e\u0441 \u0432\u0432\u0435\u0440\u0445 (\u043f\u0440\u043e\u0442\u0438\u0432 \u0447\u0430\u0441\u043e\u0432\u043e\u0439)
-        }else if(diff<-150){
-          v=2; // \u0432\u044b\u0440\u043e\u0432\u043d\u044f\u0442\u044c \u043d\u043e\u0441 \u0432\u043d\u0438\u0437 (\u043f\u043e \u0447\u0430\u0441\u043e\u0432\u043e\u0439)
-        }
+        const thr=150;
+        v=diff>thr?1:diff<-thr?2:0;
       }
     }else if(spec.id==='drag'){
-      const gt=spec.greenTick;
-      if(st.ticks<gt){
-        const targetRpm=sk===2?5920:sk===1?5450:4850;
-        if(st.rpm<targetRpm)v=2;
-      }else if(!st.launched){
-        const reactDelay=sk===2?6:sk===1?11:18; // ~100 \u043c\u0441 / 183 \u043c\u0441 / 300 \u043c\u0441 \u0447\u0435\u0441\u0442\u043d\u0430\u044f \u0440\u0435\u0430\u043a\u0446\u0438\u044f
-        if(st.raceTicks>=reactDelay)v=1;
-        else if(st.rpm<5800)v=2;
-      }else{
-        const shiftRpm=sk===2?7360:sk===1?7060:6680;
-        const wantShift=st.gear<5&&st.rpm>=shiftRpm&&!st.prevR;
-        const nitroGear=sk===2?3:sk===1?3:2;
-        const wantNitro=!st.nitroUsed&&st.gear===nitroGear&&st.rpm>=5200&&!st.prevL;
-        if(wantShift)v|=1;
-        if(wantNitro)v|=2;
+      // 2.7.2: \u043e\u0434\u043d\u043e \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435. \u0420\u0435\u0430\u043a\u0446\u0438\u044f \u0431\u043e\u0442\u0430 \u0447\u0435\u0441\u0442\u043d\u0430\u044f (180/250/330 \u043c\u0441), \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0438 \u0441 \u0440\u0430\u0437\u0431\u0440\u043e\u0441\u043e\u043c \u043a\u0430\u043a \u0443 \u0447\u0435\u043b\u043e\u0432\u0435\u043a\u0430
+      const react=sk===2?11:sk===1?15:20;
+      const shiftAt=[0,[7150,7300,7400,7250],[6950,7350,7100,6800],[6650,6900,7200,6500]][sk===2?1:sk===1?2:3];
+      if(!st.prevAny){
+        if(st.ticks>=spec.greenTick&&!st.launched&&st.raceTicks>=react)v=1;
+        else if(st.launched&&st.gear<5&&st.clutch===0&&st.rpm>=shiftAt[st.gear-1])v=1;
       }
+    }else if(spec.id==='tap'){
+      // \u0447\u0435\u0441\u0442\u043d\u044b\u0439 \u0442\u0435\u043c\u043f \u043f\u0430\u043b\u044c\u0446\u0435\u0432, \u0434\u0432\u0435 \u0440\u0443\u043a\u0438 \u043f\u043e \u043e\u0447\u0435\u0440\u0435\u0434\u0438: ~10,9 / 9,2 / 7,1 \u043d\u0430\u0436\u0430\u0442\u0438\u044f \u0432 \u0441\u0435\u043a\u0443\u043d\u0434\u0443
+      const per=sk===2?[5,6]:sk===1?[6,7]:[8,9];
+      const ph=st.ticks%(per[0]+per[1]);
+      v=ph===0?1:ph===per[0]?2:0;
     }else{
       // stunt: \u0443\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0442\u044c \u0432\u0438\u043b\u043b\u0438 \u0432 \u0437\u0435\u043b\u0451\u043d\u043e\u043c \u043a\u043e\u0440\u0438\u0434\u043e\u0440\u0435
       const target=sk===2?645:sk===1?555:440;
@@ -1158,9 +1189,11 @@ function trkRecordBotSection(spec,skill){
   };
 }
 
-let _TRK_BOTS=null;
-function trkBots(){
-  if(_TRK_BOTS)return _TRK_BOTS;
+const _TRK_BOTS={};
+function trkBots(road){
+  road=trkRoad(road);
+  if(_TRK_BOTS[road])return _TRK_BOTS[road];
+  const seed=TRK_ROADS[road].seed;
   const defs=[
     {
       uid:900001,nick:'\u0410\u043a\u0440\u0430\u043f',bot:true,skill:2,
@@ -1190,12 +1223,13 @@ function trkBots(){
       }
     }
   ];
-  _TRK_BOTS=defs.map(b=>{
+  _TRK_BOTS[road]=defs.map(b=>{
     const replays=[],splits=[],secMap={};
     let totalMs=0;
     for(const sid of TRK_MAIN.secs){
-      const spec=trkBuildSectionSpec(sid,TRK_MAIN.seed,TRK_MAIN.diff,TRK_MAIN.len);
+      const spec=trkBuildSectionSpec(sid,seed,TRK_MAIN.diff,TRK_MAIN.len);
       const rec=trkRecordBotSection(spec,b.skill);
+      if(sid==='drag')rec.rle='G'+spec.greenTick+':'+rec.rle;
       replays.push(rec.rle);
       splits.push(rec.timeMs);
       secMap[sid]={timeMs:rec.timeMs,replay:rec.rle};
@@ -1207,7 +1241,7 @@ function trkBots(){
       veh:b.veh,plate:b.veh.plate
     };
   });
-  return _TRK_BOTS;
+  return _TRK_BOTS[road];
 }
 
 // ==LOGIC== \u041e\u0431\u0449\u0430\u044f \u043b\u043e\u0433\u0438\u043a\u0430 \u0438\u0433\u0440\u044b 2.1: \u043e\u0434\u0438\u043d\u0430\u043a\u043e\u0432\u043e \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u043d\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0435 \u0438 \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.
@@ -1375,7 +1409,11 @@ function cleanText(s,n){return String(s==null?'':s).replace(INVIS,'').trim().sli
 
 /* ---------- \u0441\u043e\u0441\u0442\u043e\u044f\u043d\u0438\u0435 \u0438\u0433\u0440\u043e\u043a\u0430 ---------- */
 function newVeh(k){return k==='car'?{skin:'car:sedan',sid:'f:car',c1:'orange',c2:'white',wh:'std',kit:'none',st:[],plate:0}:{skin:'bike:std',sid:'f:bike',c1:'orange',c2:'black',wh:'std',kit:'none',st:[],plate:0}}
-function newTrack(){return{att:0,clears:0,cleanClears:0,bestPct:0,bestSec:0,bestMs:0,splits:[0,0,0],replays:['','',''],sec:{rider:{bestMs:0,replay:''},drag:{bestMs:0,replay:''},stunt:{bestMs:0,replay:''}},runs:[]}}
+// 2.7.2: 4 \u0443\u0447\u0430\u0441\u0442\u043a\u0430 (Rider, \u0414\u0440\u0430\u0433, \u0421\u0442\u0430\u043d\u0442, \u00ab\u0413\u0430\u0437 \u0432 \u043f\u043e\u043b\u00bb), 3 \u0434\u043e\u0440\u043e\u0433\u0438. best \u2014 \u043b\u0443\u0447\u0448\u0438\u0439 \u0447\u0438\u0441\u0442\u044b\u0439 \u043f\u0440\u043e\u0435\u0437\u0434 \u043d\u0430 \u043a\u0430\u0436\u0434\u043e\u0439 \u0434\u043e\u0440\u043e\u0433\u0435,
+// sec \u2014 \u043b\u0443\u0447\u0448\u0438\u0439 \u0443\u0447\u0430\u0441\u0442\u043e\u043a \u043f\u043e \u043a\u043b\u044e\u0447\u0443 (rider@r1 \u2026 stunt@r3, drag, tap), tut \u2014 \u043d\u0430\u0433\u0440\u0430\u0434\u0430 \u0437\u0430 \u043e\u0431\u0443\u0447\u0435\u043d\u0438\u0435 \u0443\u0436\u0435 \u0432\u044b\u0434\u0430\u043d\u0430
+function newTrackBest(){return{ms:0,splits:[],replays:[]}}
+function newTrack(){const sec={};for(const k of TRK_SEC_KEYS)sec[k]={bestMs:0,replay:''};const best={};for(const r of TRK_ROAD_IDS)best[r]=newTrackBest();
+  return{v:272,b:2,att:0,clears:0,cleanClears:0,bestPct:0,bestSec:0,bestMs:0,best,sec,tut:0,tutT:0,runs:[]}}
 function trkVehSnap(S){
   const snapOne=k=>{
     const V=S.veh[k]||newVeh(k);
@@ -1480,10 +1518,17 @@ function normalize(o){
     T.bestPct=Math.max(0,Math.min(100,Math.floor(num(tr.bestPct))));
     T.bestSec=Math.max(0,Math.min(3,Math.floor(num(tr.bestSec))));
     T.bestMs=Math.max(0,Math.floor(num(tr.bestMs)));
-    if(Array.isArray(tr.splits)&&tr.splits.length===3)T.splits=tr.splits.map(v=>Math.max(0,Math.floor(num(v))));
-    if(Array.isArray(tr.replays)&&tr.replays.length===3)T.replays=tr.replays.map(v=>typeof v==='string'?v.slice(0,4000):'');
-    if(tr.sec&&typeof tr.sec==='object'){
-      for(const k of ['rider','drag','stunt'])if(tr.sec[k]&&typeof tr.sec[k]==='object'){
+    T.tut=num(tr.tut)?1:0;T.tutT=num(tr.tutT);
+    // 2.7.2: \u0443\u0447\u0430\u0441\u0442\u043a\u043e\u0432 \u0441\u0442\u0430\u043b\u043e 4 \u0438 \u043f\u043e\u044f\u0432\u0438\u043b\u0438\u0441\u044c \u0434\u043e\u0440\u043e\u0433\u0438 \u2014 \u0440\u0435\u043a\u043e\u0440\u0434\u044b 2.7.1 \u0438 \u0442\u0435\u0441\u0442\u043e\u0432\u043e\u0439 \u0441\u0431\u043e\u0440\u043a\u0438 \u043e\u0431\u043d\u0443\u043b\u044f\u044e\u0442\u0441\u044f (\u043f\u043e\u043f\u044b\u0442\u043a\u0438 \u0438 \u043f\u0440\u043e\u0435\u0437\u0434\u044b \u043e\u0441\u0442\u0430\u044e\u0442\u0441\u044f)
+    const fresh272=num(tr.v)!==272||num(tr.b)!==2;
+    if(fresh272){T.bestMs=0;T.bestPct=0;T.bestSec=0}
+    else{
+      const n=TRK_MAIN.secs.length;
+      if(tr.best&&typeof tr.best==='object')for(const r of TRK_ROAD_IDS){const b=tr.best[r];
+        if(b&&typeof b==='object'&&num(b.ms)>0&&Array.isArray(b.splits)&&b.splits.length===n&&Array.isArray(b.replays)&&b.replays.length===n)
+          T.best[r]={ms:Math.max(0,Math.floor(num(b.ms))),splits:b.splits.map(v=>Math.max(0,Math.floor(num(v)))),replays:b.replays.map(v=>typeof v==='string'?v.slice(0,4000):'')};
+      }
+      if(tr.sec&&typeof tr.sec==='object')for(const k of TRK_SEC_KEYS)if(tr.sec[k]&&typeof tr.sec[k]==='object'){
         T.sec[k]={bestMs:Math.max(0,Math.floor(num(tr.sec[k].bestMs))),replay:typeof tr.sec[k].replay==='string'?tr.sec[k].replay.slice(0,4000):''};
       }
     }
@@ -1492,6 +1537,7 @@ function normalize(o){
         id:String(r.id).slice(0,40),
         mode:r.mode==='practice'?'practice':'normal',
         sec:TRK_SECS[r.sec]?r.sec:'rider',
+        road:trkRoad(r.road),
         seed:(num(r.seed,TRK_MAIN.seed)>>>0),
         diff:TRK_DIFFS[r.diff]?r.diff:TRK_MAIN.diff,
         len:TRK_LENS[r.len]?r.len:TRK_MAIN.len,
@@ -1858,8 +1904,8 @@ function spendBlat(S,n,t,market){
   S.blat-=n;
 }
 const ACTIONS={
-  blatStyle(S,p,ctx){if(!Object.hasOwn(BLAT_STYLES,p.id)||ownLook(S,p.id))fail('\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e');spendBlat(S,BLAT_STYLES[p.id].price,ctx.now,false);S.styles.push(p.id);S.offStyles=(S.offStyles||[]).filter(k=>k!==p.id);return{msg:'\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u043e'}},
-  blatStyleUse(S,p){if(!Object.hasOwn(BLAT_STYLES,p.id)||!ownLook(S,p.id))fail('\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u043d\u0435 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u043e');const off=S.offStyles||(S.offStyles=[]);const i=off.indexOf(p.id);if(i>=0){off.splice(i,1);return{msg:'\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u043e'}}off.push(p.id);return{msg:'\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u043e'}},
+  blatStyle(S,p,ctx){if(!Object.prototype.hasOwnProperty.call(BLAT_STYLES,p.id)||ownLook(S,p.id))fail('\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e');spendBlat(S,BLAT_STYLES[p.id].price,ctx.now,false);S.styles.push(p.id);S.offStyles=(S.offStyles||[]).filter(k=>k!==p.id);return{msg:'\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u043e'}},
+  blatStyleUse(S,p){if(!Object.prototype.hasOwnProperty.call(BLAT_STYLES,p.id)||!ownLook(S,p.id))fail('\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u043d\u0435 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u043e');const off=S.offStyles||(S.offStyles=[]);const i=off.indexOf(p.id);if(i>=0){off.splice(i,1);return{msg:'\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u043e'}}off.push(p.id);return{msg:'\u041e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u043e'}},
   blatPlate(S,p,ctx){if(hasBlatPlate(S))fail('\u041d\u043e\u043c\u0435\u0440 \u00ab\u041f\u043e\u043b\u044f\u0440\u0438\u0441\u00bb \u0443\u0436\u0435 \u0432 \u0433\u0430\u0440\u0430\u0436\u0435');if(S.box.length>=BOX_CAP)fail('\u0413\u0430\u0440\u0430\u0436 \u043f\u043e\u043b\u043e\u043d');spendBlat(S,1200,ctx.now,false);addPlate(S,{pl:{c:'sp',t:'\u041f\u041e\u041b\u042f\u0420\u0418\u0421',b:3500},m:2,f:.016,pt:264,w:1},'exclusive',ctx.now);return{msg:'\u041d\u043e\u043c\u0435\u0440 \u00ab\u041f\u043e\u043b\u044f\u0440\u0438\u0441\u00bb \u0432 \u0433\u0430\u0440\u0430\u0436\u0435'}},
 
   blatPremium(S,p,ctx){if(!seasonOn(ctx.now)||isPrem(S,ctx.now))fail('Premium \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d');spendBlat(S,2500,ctx.now,false);S.prem=SEASON.end;return{msg:'Premium \u0430\u043a\u0442\u0438\u0432\u0438\u0440\u043e\u0432\u0430\u043d'}},
@@ -2053,17 +2099,20 @@ const ACTIONS={
     const sec=TRK_SECS[p.sec]?String(p.sec):'rider';
     const diff=TRK_DIFFS[p.diff]?String(p.diff):TRK_MAIN.diff;
     const len=TRK_LENS[p.len]?String(p.len):TRK_MAIN.len;
-    const seed=TRK_MAIN.seed;
+    // 2.7.2: \u0434\u043e\u0440\u043e\u0433\u0443 \u0437\u0430\u0435\u0437\u0434\u0430 \u0432\u044b\u0431\u0438\u0440\u0430\u0435\u0442 \u0441\u0435\u0440\u0432\u0435\u0440 \u0441\u043b\u0443\u0447\u0430\u0439\u043d\u043e; \u0432 \u043f\u0440\u0430\u043a\u0442\u0438\u043a\u0435 \u0438\u0433\u0440\u043e\u043a \u0432\u044b\u0431\u0438\u0440\u0430\u0435\u0442 \u0435\u0451 \u0441\u0430\u043c
+    // \u0433\u043e\u043d\u043a\u0430 \u0441 \u043f\u0440\u0438\u0437\u0440\u0430\u043a\u043e\u043c \u0438\u0437 \u0442\u0430\u0431\u043b\u0438\u0446\u044b \u0440\u0435\u043a\u043e\u0440\u0434\u043e\u0432 \u0435\u0434\u0435\u0442 \u043f\u043e \u0434\u043e\u0440\u043e\u0433\u0435 \u044d\u0442\u043e\u0433\u043e \u043f\u0440\u0438\u0437\u0440\u0430\u043a\u0430
+    const road=mode==='practice'||(p.vs&&TRK_ROADS[p.road])?trkRoad(p.road):TRK_ROAD_IDS[Math.floor(Math.random()*TRK_ROAD_IDS.length)];
+    const seed=TRK_ROADS[road].seed;
     const id=rid()+rid();
     S.track.runs=(S.track.runs||[]).filter(r=>ctx.now-r.t<RUN_TTL);
-    S.track.runs.push({id,mode,sec,seed,diff,len,t:ctx.now});
+    S.track.runs.push({id,mode,sec,road,seed,diff,len,t:ctx.now});
     S.track.runs=S.track.runs.slice(-RUN_KEEP);
-    return {run:id,mode,sec,seed,diff,len,left:trkLeft(S,ctx.now),cap:trkCap(S),reset:gameReset(S,ctx.now)};
+    return {run:id,mode,sec,road,seed,diff,len,left:trkLeft(S,ctx.now),cap:trkCap(S),reset:gameReset(S,ctx.now)};
   },
   trkProg(S,p){
     const att=Math.max(0,Math.min(100,int(p.att)));
     const pct=Math.max(0,Math.min(100,int(p.pct)));
-    const bsec=Math.max(0,Math.min(3,int(p.sec)));
+    const bsec=Math.max(0,Math.min(TRK_MAIN.secs.length,int(p.sec)));
     S.track.att+=att;
     if(pct>S.track.bestPct)S.track.bestPct=pct;
     if(bsec>S.track.bestSec)S.track.bestSec=bsec;
@@ -2075,7 +2124,7 @@ const ACTIONS={
     if(!run||ctx.now-run.t>RUN_TTL)fail('\u0421\u0435\u0441\u0441\u0438\u044f \u0442\u0440\u0430\u0441\u0441\u044b \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430, \u043d\u0430\u0447\u043d\u0438\u0442\u0435 \u043d\u043e\u0432\u044b\u0439 \u0437\u0430\u0435\u0437\u0434');
     S.track.runs=runs.filter(r=>r!==run);
     const ver=trkVerifyRun({
-      mode:run.mode,sec:run.sec,seed:run.seed,diff:run.diff,len:run.len,
+      mode:run.mode,sec:run.sec,road:run.road,seed:run.seed,diff:run.diff,len:run.len,
       usedCp:!!p.usedCp,replays:p.replays
     });
     if(!ver.ok)fail('\u0417\u0430\u0435\u0437\u0434 \u043d\u0435 \u043f\u0440\u043e\u0448\u0451\u043b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0443 ('+(ver.why||ver.err)+')');
@@ -2085,19 +2134,21 @@ const ACTIONS={
     const attAdd=Math.max(1,Math.min(100,int(p.att)||1));
     S.track.att+=attAdd;
 
-    const prevBestMs=S.track.bestMs||0;
+    const road=ver.road;
+    const RB=S.track.best[road]||(S.track.best[road]=newTrackBest());
+    const prevBestMs=RB.ms||0;
     const prevSecMs={},secRecs={};
     let rawCoins=0,trackRec=false;
 
     if(ver.mode==='practice'){
-      const sid=ver.secId;
-      const cur=S.track.sec[sid]||{bestMs:0,replay:''};
+      const sid=ver.secId,key=trkSecKey(sid,road);
+      const cur=S.track.sec[key]||{bestMs:0,replay:''};
       prevSecMs[sid]=cur.bestMs||0;
       const isRec=!cur.bestMs||ver.totalMs<cur.bestMs;
       if(isRec){
         cur.bestMs=ver.totalMs;
         cur.replay=ver.replays[0];
-        S.track.sec[sid]=cur;
+        S.track.sec[key]=cur;
       }
       secRecs[sid]=isRec;
       const speedBonus=Math.max(0,Math.min(700,Math.round((15000-ver.totalMs)/10)));
@@ -2105,32 +2156,34 @@ const ACTIONS={
     }else{
       S.track.clears++;
       S.track.bestPct=100;
-      S.track.bestSec=3;
+      S.track.bestSec=TRK_MAIN.secs.length;
       const order=TRK_MAIN.secs;
       let secRecCnt=0;
       for(let i=0;i<order.length;i++){
-        const sid=order[i],ms=ver.secMs[i];
-        const cur=S.track.sec[sid]||{bestMs:0,replay:''};
+        const sid=order[i],ms=ver.secMs[i],key=trkSecKey(sid,road);
+        const cur=S.track.sec[key]||{bestMs:0,replay:''};
         prevSecMs[sid]=cur.bestMs||0;
         const isRec=!cur.bestMs||ms<cur.bestMs;
         if(isRec){
           cur.bestMs=ms;
           cur.replay=ver.replays[i];
-          S.track.sec[sid]=cur;
+          S.track.sec[key]=cur;
           secRecCnt++;
         }
         secRecs[sid]=isRec;
       }
       if(ver.clean){
         S.track.cleanClears++;
-        if(!S.track.bestMs||ver.totalMs<S.track.bestMs){
-          S.track.bestMs=ver.totalMs;
-          S.track.splits=ver.secMs.slice();
-          S.track.replays=ver.replays.slice();
+        if(!RB.ms||ver.totalMs<RB.ms){
+          RB.ms=ver.totalMs;
+          RB.splits=ver.secMs.slice();
+          RB.replays=ver.replays.slice();
           trackRec=true;
         }
+        if(!S.track.bestMs||ver.totalMs<S.track.bestMs)S.track.bestMs=ver.totalMs;
       }
-      const speedBonus=Math.max(0,Math.min(1800,Math.round((44000-ver.totalMs)/8)));
+      // 2.7.2: \u0443\u0447\u0430\u0441\u0442\u043e\u043a \u00ab\u0413\u0430\u0437 \u0432 \u043f\u043e\u043b\u00bb \u0434\u043e\u0431\u0430\u0432\u0438\u043b ~7 \u0441 \u2014 \u0431\u0430\u0437\u0430 \u0431\u043e\u043d\u0443\u0441\u0430 \u0441\u0434\u0432\u0438\u043d\u0443\u0442\u0430 \u043d\u0430 \u0441\u0442\u043e\u043b\u044c\u043a\u043e \u0436\u0435, \u043d\u0430\u0433\u0440\u0430\u0434\u0430 \u043d\u0435 \u0443\u043c\u0435\u043d\u044c\u0448\u0438\u043b\u0430\u0441\u044c
+      const speedBonus=Math.max(0,Math.min(1800,Math.round((51000-ver.totalMs)/8)));
       rawCoins=(ver.clean?4500:3000)+speedBonus+(trackRec?2500:0)+secRecCnt*500;
     }
 
@@ -2152,13 +2205,23 @@ const ACTIONS={
     quest(S,'runs3',1,false,ctx);
 
     return {
-      mode:ver.mode,secId:ver.secId||'',diff:ver.diff,len:ver.len,seed:ver.seed,
+      mode:ver.mode,secId:ver.secId||'',road,diff:ver.diff,len:ver.len,seed:ver.seed,
       clean:ver.clean,totalMs:ver.totalMs,prevBestMs,trackRec,
       secMs:ver.secMs,prevSecMs,secRecs,summaries:ver.summaries,replays:ver.replays,
       rawCoins,money,capped:money<rawCoins,keys,xp,
       left:trkLeft(S,ctx.now),cap:trkCap(S),total:GAME_TOTAL-gameEarned(S,ctx.now),reset:gameReset(S,ctx.now),
       veh:trkVehSnap(S)
     };
+  },
+  // 2.7.2: \u043e\u0431\u0443\u0447\u0435\u043d\u0438\u0435 \u0442\u0440\u0430\u0441\u0441\u0435 \u2014 \u0440\u0430\u0437\u043e\u0432\u0430\u044f \u043d\u0430\u0433\u0440\u0430\u0434\u0430. \u0421\u0442\u0430\u0440\u0442 \u0437\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u0435\u043c, \u043a\u043e\u043d\u0435\u0446 \u043d\u0435 \u0440\u0430\u043d\u044c\u0448\u0435 \u0447\u0435\u043c \u0447\u0435\u0440\u0435\u0437 15 \u0441 (\u043e\u0431\u0443\u0447\u0435\u043d\u0438\u0435 \u043d\u0435 \u043f\u0440\u043e\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u043e\u0434\u043d\u0438\u043c \u0437\u0430\u043f\u0440\u043e\u0441\u043e\u043c)
+  trkTut(S,p,ctx){
+    if(S.track.tut)fail('\u041d\u0430\u0433\u0440\u0430\u0434\u0430 \u0437\u0430 \u043e\u0431\u0443\u0447\u0435\u043d\u0438\u0435 \u0443\u0436\u0435 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u0430');
+    if(p.stage==='start'){S.track.tutT=ctx.now;return{ok:1}}
+    if(!S.track.tutT||ctx.now-S.track.tutT<TRK_TUT.minMs)fail('\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u043f\u0440\u043e\u0439\u0434\u0438\u0442\u0435 \u043e\u0431\u0443\u0447\u0435\u043d\u0438\u0435 \u0434\u043e \u043a\u043e\u043d\u0446\u0430');
+    if(ctx.now-S.track.tutT>DAY)fail('\u041e\u0431\u0443\u0447\u0435\u043d\u0438\u0435 \u0443\u0441\u0442\u0430\u0440\u0435\u043b\u043e, \u043f\u0440\u043e\u0439\u0434\u0438\u0442\u0435 \u0435\u0433\u043e \u0435\u0449\u0451 \u0440\u0430\u0437');
+    S.track.tut=1;S.track.tutT=0;
+    const money=TRK_TUT.reward;S.bal+=money;
+    return{money,bal:S.bal};
   },
   clickStart(S,p,ctx){needKeys(S,CLICK.keys);S.keys-=CLICK.keys;const id=rid()+rid();S.click={id,t:ctx.now};return{click:id}},
   clickEnd(S,p,ctx){
@@ -2358,6 +2421,6 @@ function checkComment(text){
 }
 // ==/FILTER==
 
-return{get RNG(){return RNG},rnd,pick,seeded,withRng,seq,same,wpick,wIdx,RU_LET,UA_LET,KZ_LET,US_LET,DE_LET,FR_LET,ES_LET,AE_LET,COUNTRY,COUNTRIES,RU_TOP,RU_PLAIN,UA_REG,KZ_REG,US_REG,US_LOOK,EU_REG,DE_CITY,AE_REG,topCodes,RU_REG,REG,RMAP,DEMAP,digitsStr,letters,RULES3,RULES4,RULES_SHORT,RULES_AE,lrun,L3,SERIES_RU,WINGED_D,NO_BONUS_D,WINGED_L,WINGED_AE,LRULES,BASE,MATS,WEARS,FONTS,wearOf,floatMult,BUILTIN_PAT,OV,setOv,getOv,patInfo,genPlate,plateKey,plateText,niceRound,comboOf,APC,appraise,rollItem,MAT_W,AE_B,TIERS,EU_K,REG_AVG,regionPrice,caseRoll,LAT,LOOK_LAT,CYR,toLat,normPlateSearch,has,cleanPlate,cleanItemFields,parsePlateInput,checkPlateInput,TRK_HZ,TRK_SIN,trkSin,trkCos,trkAngDiff,trkIsqrt,trkAtan2,trkRng,fmtMs,fmtDeltaMs,TRK_INP_CH,trkPackInputs,trkUnpackInputs,TRK_DIFFS,TRK_LENS,TRK_SECS,TRK_MAIN,trkScopeTrack,trkScopeSec,trkBuildSectionSpec,trkSamplePts,trkCreateSection,trkSimSection,trkVerifyRun,trkRecordBotSection,_TRK_BOTS,trkBots,MSK,BOX_CAP,KEY_COINS,GOLD_RATE,GAME_TOTAL,PAY_GAMES,FAV_ALL,TRK_CAP,DAILY_M,SEASON,WEEK_XP,BANK,TOTE,CLICK,FIRE,RUN_KEEP,SKINS,STICKERS,COLLECTIONS,colOf,SKIN_R,STK_R,STK_RANK,SKIN_CASE,STK_CASES,COLORS,WHEELS,KITS,TITLES,PLUS,plusTier,STATUS_N,REF_REW,REF_CAP,INV_REW,REF_LVL,refRewardFor,invRewardFor,refCapFor,refCoinsFor,refBlatFor,invCoinsFor,invBlatFor,SPECIAL,buildPass,PASS,QUESTS,QUEST_XP,num,fmtN,pluralW,fmt,keyN,pad8,median,hashStr,mskDate,mskHour,mskMidnight,dayNum,weekId,weekEnd,INVIS,cleanNick,cleanText,newVeh,newTrack,trkVehSnap,freeP,fresh,cleanItem,priceItem,keepPrice,PRICE_V,reprice,cleanGive,normalize,seasonOn,level,lvlPct,isPrem,worth,badges,addXp,ensureDaily,quest,questReady,claimable,dayReady,fireAlive,fireCanFix,fireFixAt,rbReady,rbPart,weekOpts,weekTick,rewardText,addPlate,addInv,grant,claimLevel,inbox,buyback,invValue,invBuyback,sellQuick,unmount,STK_MAX,skinKey,glued,stkOf,fixSid,syncSt,takeSkin,stkValue,plateLocked,skinLocked,stkLocked,rollSkin,rollSticker,skinOdds,stickerOdds,gameCaps,trkCap,winFresh,gameEarned,gameLeft,trkLeft,gameReset,RATE,RATE_Q,scoreCap,TOTE_SKINS,toteCard,toteProbs,UP,upChance,upGoal,upSkinTargets,UP_D,UPIDX,upIndex,lowerBound,upOffers,upStake,shopOffers,ensureShop,shopEnds,GameError,fail,int,rid,needCoins,needKeys,pay,rollOne,BLAT_STYLES,BLAT_SETS,ownLook,hasLook,activeLooks,hasBlatPlate,BLAT_PACKS,marketFunds,spendBlat,ACTIONS,needAdm,act,OPTIMISTIC,LOOK_V,LOOK_T,V,BAD_ROOTS,BAD_GLUED,normFilter,words,hasBad,hasBad1,TLD,LINK_RES,hasLink,checkComment,TRK_MAX_TICKS,TRK_ANG_FULL,TRK_ANG_MASK,TRK_FP,DAY,WEEK,INV_CAP,BUYBACK,FEE,MAX_LIST,MIN_ASK,MAX_ASK,START_BAL,GAME_WIN,KEY_EVERY,FAV_W,FAV_MAX,TRK_FAV_CAP,RUN_TTL,STICKER_CASE,REF_PREM,INV_PREM,INV_DAYS,FREE,PREM};
+return{get RNG(){return RNG},rnd,pick,seeded,withRng,seq,same,wpick,wIdx,RU_LET,UA_LET,KZ_LET,US_LET,DE_LET,FR_LET,ES_LET,AE_LET,COUNTRY,COUNTRIES,RU_TOP,RU_PLAIN,UA_REG,KZ_REG,US_REG,US_LOOK,EU_REG,DE_CITY,AE_REG,topCodes,RU_REG,REG,RMAP,DEMAP,digitsStr,letters,RULES3,RULES4,RULES_SHORT,RULES_AE,lrun,L3,SERIES_RU,WINGED_D,NO_BONUS_D,WINGED_L,WINGED_AE,LRULES,BASE,MATS,WEARS,FONTS,wearOf,floatMult,BUILTIN_PAT,OV,setOv,getOv,patInfo,genPlate,plateKey,plateText,niceRound,comboOf,APC,appraise,rollItem,MAT_W,AE_B,TIERS,EU_K,REG_AVG,regionPrice,caseRoll,LAT,LOOK_LAT,CYR,toLat,normPlateSearch,has,cleanPlate,cleanItemFields,parsePlateInput,checkPlateInput,TRK_HZ,TRK_SIN,trkSin,trkCos,trkAngDiff,trkIsqrt,trkAtan2,trkRng,fmtMs,fmtDeltaMs,TRK_INP_CH,trkPackInputs,trkUnpackInputs,TRK_DIFFS,TRK_LENS,TRK_SECS,TRK_ROADS,TRK_ROAD_IDS,TRK_TUT,TRK_TAP_GAP,trkRoad,trkSecKey,TRK_SEC_KEYS,TRK_MAIN,trkScopeTrack,trkScopeSec,trkBuildSectionSpec,trkSamplePts,trkCreateSection,TRK_GT_MIN,trkSplitReplay,trkSimSection,trkVerifyRun,trkRecordBotSection,_TRK_BOTS,trkBots,MSK,BOX_CAP,KEY_COINS,GOLD_RATE,GAME_TOTAL,PAY_GAMES,FAV_ALL,TRK_CAP,DAILY_M,SEASON,WEEK_XP,BANK,TOTE,CLICK,FIRE,RUN_KEEP,SKINS,STICKERS,COLLECTIONS,colOf,SKIN_R,STK_R,STK_RANK,SKIN_CASE,STK_CASES,COLORS,WHEELS,KITS,TITLES,PLUS,plusTier,STATUS_N,REF_REW,REF_CAP,INV_REW,REF_LVL,refRewardFor,invRewardFor,refCapFor,refCoinsFor,refBlatFor,invCoinsFor,invBlatFor,SPECIAL,buildPass,PASS,QUESTS,QUEST_XP,num,fmtN,pluralW,fmt,keyN,pad8,median,hashStr,mskDate,mskHour,mskMidnight,dayNum,weekId,weekEnd,INVIS,cleanNick,cleanText,newVeh,newTrackBest,newTrack,trkVehSnap,freeP,fresh,cleanItem,priceItem,keepPrice,PRICE_V,reprice,cleanGive,normalize,seasonOn,level,lvlPct,isPrem,worth,badges,addXp,ensureDaily,quest,questReady,claimable,dayReady,fireAlive,fireCanFix,fireFixAt,rbReady,rbPart,weekOpts,weekTick,rewardText,addPlate,addInv,grant,claimLevel,inbox,buyback,invValue,invBuyback,sellQuick,unmount,STK_MAX,skinKey,glued,stkOf,fixSid,syncSt,takeSkin,stkValue,plateLocked,skinLocked,stkLocked,rollSkin,rollSticker,skinOdds,stickerOdds,gameCaps,trkCap,winFresh,gameEarned,gameLeft,trkLeft,gameReset,RATE,RATE_Q,scoreCap,TOTE_SKINS,toteCard,toteProbs,UP,upChance,upGoal,upSkinTargets,UP_D,UPIDX,upIndex,lowerBound,upOffers,upStake,shopOffers,ensureShop,shopEnds,GameError,fail,int,rid,needCoins,needKeys,pay,rollOne,BLAT_STYLES,BLAT_SETS,ownLook,hasLook,activeLooks,hasBlatPlate,BLAT_PACKS,marketFunds,spendBlat,ACTIONS,needAdm,act,OPTIMISTIC,LOOK_V,LOOK_T,V,BAD_ROOTS,BAD_GLUED,normFilter,words,hasBad,hasBad1,TLD,LINK_RES,hasLink,checkComment,TRK_MAX_TICKS,TRK_ANG_FULL,TRK_ANG_MASK,TRK_FP,TRK_GT_MAX,DAY,WEEK,INV_CAP,BUYBACK,FEE,MAX_LIST,MIN_ASK,MAX_ASK,START_BAL,GAME_WIN,KEY_EVERY,FAV_W,FAV_MAX,TRK_FAV_CAP,RUN_TTL,STICKER_CASE,REF_PREM,INV_PREM,INV_DAYS,FREE,PREM};
 })();
 })(typeof window!=='undefined'?window:globalThis);

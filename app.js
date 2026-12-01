@@ -1,4 +1,4 @@
-/* Vybivanie nomerov 2.7.1 */
+/* Vybivanie nomerov 2.7.2 */
 (function(){
 "use strict";
 /* ================= \u043e\u0441\u043d\u043e\u0432\u0430: \u0443\u0442\u0438\u043b\u0438\u0442\u044b, \u0438\u043a\u043e\u043d\u043a\u0438, \u0445\u0440\u0430\u043d\u0438\u043b\u0438\u0449\u0435, \u043e\u0442\u043a\u043b\u0438\u043a ================= */
@@ -997,7 +997,8 @@ setInterval(()=>{qsa('[data-left]').forEach(el=>{const t=+el.dataset.left;el.tex
 //  - \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u044c \u043f\u0435\u0440\u0435\u0440\u0438\u0441\u043e\u0432\u0430\u043b\u0441\u044f \u2014 \u043a\u0430\u043f\u043b\u044f \u0432\u0441\u0451 \u0440\u0430\u0432\u043d\u043e \u043f\u043b\u044b\u0432\u0451\u0442 \u0441\u043e \u0441\u0442\u0430\u0440\u043e\u0433\u043e \u043c\u0435\u0441\u0442\u0430 (\u043c\u0435\u0441\u0442\u043e \u0437\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u0435\u0442\u0441\u044f \u043f\u043e \u043a\u043b\u044e\u0447\u0443).
 const Drop=(()=>{
   const K=420,C=2*Math.sqrt(K)*.8,KP=520,CP=2*Math.sqrt(KP)*.72,KS=300,CS=2*Math.sqrt(KS)*.38;
-  const MAG=.16;                       // \u0443\u0432\u0435\u043b\u0438\u0447\u0435\u043d\u0438\u0435 \u043f\u043e\u0434 \u043a\u0430\u043f\u043b\u0435\u0439 \u043f\u0440\u0438 \u043a\u0430\u0441\u0430\u043d\u0438\u0438
+  const MAG=.2;                        // 2.7.2: \u0443\u0432\u0435\u043b\u0438\u0447\u0435\u043d\u0438\u0435 \u0432 \u0446\u0435\u043d\u0442\u0440\u0435 \u043b\u0438\u043d\u0437\u044b \u00d71,2 (\u043a\u0430\u043a \u0432 Telegram)
+  const PULL=.25;                      // \u043a\u0440\u0430\u044f \u043b\u0438\u043d\u0437\u044b \u0441\u0436\u0438\u043c\u0430\u044e\u0442 \u0438 \u0437\u0430\u0442\u044f\u0433\u0438\u0432\u0430\u044e\u0442 \u0432\u043d\u0443\u0442\u0440\u044c \u0442\u043e, \u0447\u0442\u043e \u0441\u043d\u0430\u0440\u0443\u0436\u0438 (\u043d\u0430 25% \u0434\u0430\u043b\u044c\u0448\u0435 \u043a\u0440\u0430\u044f)
   const mem=new Map();                 // \u043a\u043b\u044e\u0447 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u044f -> {x,w}
   const live=new Set();
   let raf=0,last=0,dirty=false;
@@ -1078,21 +1079,26 @@ const Drop=(()=>{
   function paint(d){
     const el=d.el,s=Math.max(-.12,d.s),p=Math.max(0,d.p),isTab=d.c.id==='tabs';
     // 2.6.4: \u0432 \u043d\u0438\u0436\u043d\u0435\u0439 \u043f\u0430\u043d\u0435\u043b\u0438 \u043a\u0430\u043f\u043b\u044f \u2014 \u043f\u043b\u043e\u0442\u043d\u0430\u044f \u043a\u0430\u043f\u0441\u0443\u043b\u0430, \u0440\u0430\u0437\u0434\u0443\u0432\u0430\u0435\u0442\u0441\u044f \u0443\u043c\u0435\u0440\u0435\u043d\u043d\u043e \u0438 \u0446\u0435\u043b\u0438\u043a\u043e\u043c \u043f\u043e\u043c\u0435\u0449\u0430\u0435\u0442\u0441\u044f \u0432\u043d\u0443\u0442\u0440\u0438 \u043f\u0430\u043d\u0435\u043b\u0438
-    const wide=isTab?.44:.32;
-    const rawSy=1/Math.sqrt(1+s)+p*(isTab?.05:.16);
-    const maxSy=isTab&&d.h>0&&d.c.clientHeight>8?(d.c.clientHeight-3)/d.h:9;
-    const sx=1+s+p*wide,sy=Math.min(maxSy,rawSy);
+    // 2.7.2: \u043a\u0430\u043a \u0432 Telegram \u2014 \u043f\u0440\u0438 \u043d\u0430\u0436\u0430\u0442\u0438\u0438 \u043b\u0438\u043d\u0437\u0430 \u0432\u044b\u0448\u0435 \u043f\u0430\u043d\u0435\u043b\u0438 \u0438 \u0432\u044b\u0445\u043e\u0434\u0438\u0442 \u0437\u0430 \u0435\u0451 \u043a\u0440\u0430\u0439 (\u0443 #tabs overflow: visible, \u043f\u0440\u0430\u0432\u0438\u043b\u043e 4.3)
+    const wide=isTab?.46:.32;
+    const sx=1+s+p*wide,sy=1/Math.sqrt(1+s)+p*(isTab?.36:.2);
     el.style.width=d.w.toFixed(1)+'px';el.style.height=d.h+'px';
     el.style.transform='translate3d('+d.x.toFixed(2)+'px,'+d.top+'px,0) scale('+sx.toFixed(4)+','+sy.toFixed(4)+')';
     el.style.setProperty('--p',p.toFixed(3));
     const on=p>.02||d.tp>0;el.classList.toggle('press',on);
     if(on){if(!d.mag)mag(d);magPaint(d,sx,sy,p);
       // \u0438\u0437\u0433\u0438\u0431 \u043f\u043e\u0434 \u043b\u0438\u043d\u0437\u043e\u0439 \u2014 \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u043e\u043a\u0430 \u043f\u0430\u043b\u0435\u0446 \u043d\u0430 \u043a\u0430\u043f\u043b\u0435 \u0438 \u0442\u043e\u043b\u044c\u043a\u043e \u043d\u0430 High/Max (\u043f\u0440\u0430\u0432\u0438\u043b\u0430, 4.2)
-      if(d.mag){const b=!!d.finger&&Glass.has('bend');if(b!==d.mag.classList.contains('bend'))d.mag.classList.toggle('bend',b)}}
+      // 2.7.2: \u0438\u0437\u0433\u0438\u0431 \u0442\u0435\u043f\u0435\u0440\u044c \u0434\u0435\u043b\u0430\u044e\u0442 \u0441\u0440\u0435\u0437\u044b \u043a\u043e\u043f\u0438\u0438 (\u0442\u043e\u043b\u044c\u043a\u043e transform) \u2014 SVG-\u0444\u0438\u043b\u044c\u0442\u0440 \u043d\u0430 \u043b\u0438\u043d\u0437\u0435 \u043d\u0435 \u043d\u0443\u0436\u0435\u043d
+      if(d.mag&&d.mag.classList.contains('bend'))d.mag.classList.remove('bend')}
     else if(d.mag){d.mag.remove();d.mag=null}
     if(!isNaN(d.x))mem.set(d.key,{x:d.x,w:d.w});
   }
   // \u043a\u043e\u043f\u0438\u044f \u043a\u043d\u043e\u043f\u043e\u043a \u0432\u043d\u0443\u0442\u0440\u0438 \u043a\u0430\u043f\u043b\u0438: \u0443\u0432\u0435\u043b\u0438\u0447\u0435\u043d\u043d\u0430\u044f, \u0441\u043e\u0432\u043c\u0435\u0449\u0435\u043d\u0430 \u0441 \u043d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u043c\u0438 \u043a\u043d\u043e\u043f\u043a\u0430\u043c\u0438
+  // 2.7.2: \u043b\u0438\u043d\u0437\u0430 \u043a\u0430\u043a \u0432 Telegram. \u041a\u043e\u043f\u0438\u044f \u043a\u043d\u043e\u043f\u043e\u043a \u043d\u0430\u0440\u0435\u0437\u0430\u043d\u0430 \u043d\u0430 \u0432\u0435\u0440\u0442\u0438\u043a\u0430\u043b\u044c\u043d\u044b\u0435 \u0441\u0440\u0435\u0437\u044b (9 \u0443 \u0432\u043a\u043b\u0430\u0434\u043e\u043a, 7 \u0443 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u0435\u0439).
+  // \u041a\u0430\u0436\u0434\u044b\u0439 \u0441\u0440\u0435\u0437 \u2014 \u0442\u0430 \u0436\u0435 \u043a\u043e\u043f\u0438\u044f \u0441\u043e \u0441\u0432\u043e\u0438\u043c \u0441\u0434\u0432\u0438\u0433\u043e\u043c \u0438 \u043c\u0430\u0441\u0448\u0442\u0430\u0431\u043e\u043c (\u0442\u043e\u043b\u044c\u043a\u043e transform): \u0432 \u0446\u0435\u043d\u0442\u0440\u0435 \u0443\u0432\u0435\u043b\u0438\u0447\u0435\u043d\u0438\u0435 \u00d71,2,
+  // \u043a \u043a\u0440\u0430\u044f\u043c \u0441\u0436\u0430\u0442\u0438\u0435, \u0438 \u043a\u0440\u0430\u044f \u0437\u0430\u0442\u044f\u0433\u0438\u0432\u0430\u044e\u0442 \u0432\u043d\u0443\u0442\u0440\u044c \u0442\u043e, \u0447\u0442\u043e \u0441\u043d\u0430\u0440\u0443\u0436\u0438 \u043b\u0438\u043d\u0437\u044b, \u2014 \u043f\u043e\u043b\u0443\u0447\u0430\u0435\u0442\u0441\u044f \u00ab\u0438\u0437\u043b\u043e\u043c\u00bb \u0443 \u043a\u0440\u043e\u043c\u043a\u0438.
+  // \u041d\u0430 \u043a\u0440\u0430\u0439\u043d\u0438\u0445 \u0441\u0440\u0435\u0437\u0430\u0445 \u2014 \u0440\u0430\u0434\u0443\u0436\u043d\u044b\u0435 \u043a\u0440\u0430\u044f (\u0446\u0432\u0435\u0442\u043d\u044b\u0435 drop-shadow \u0441\u043e \u0441\u0434\u0432\u0438\u0433\u043e\u043c), \u0441\u0438\u043d\u0438\u0439 \u0438 \u043a\u0440\u0430\u0441\u043d\u044b\u0439 \u0440\u0430\u0441\u043f\u0430\u0434\u0430\u044e\u0442\u0441\u044f \u0432 \u0440\u0430\u0434\u0443\u0433\u0443.
+  // \u0421\u0440\u0435\u0437\u044b \u0435\u0441\u0442\u044c \u0442\u043e\u043b\u044c\u043a\u043e \u043d\u0430 High \u0438 Max \u0438 \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u043e\u043a\u0430 \u043b\u0438\u043d\u0437\u0430 \u0440\u0430\u0437\u0434\u0443\u0442\u0430.
   function mag(d){
     if(!Glass.has('mag'))return;
     const c=d.c,m=c.cloneNode(true);m.setAttribute('data-clone','1');if(m.id!=='tabs')m.removeAttribute('id'); // \u0443 \u043a\u043e\u043f\u0438\u0438 \u0432\u043a\u043b\u0430\u0434\u043e\u043a id \u043e\u0441\u0442\u0430\u0432\u043b\u0435\u043d \u0440\u0430\u0434\u0438 \u0441\u0442\u0438\u043b\u0435\u0439 #tabs button: getElementById \u0432\u0441\u0451 \u0440\u0430\u0432\u043d\u043e \u043d\u0430\u0439\u0434\u0451\u0442 \u043d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u0435 (\u043e\u043d\u0438 \u0440\u0430\u043d\u044c\u0448\u0435 \u0432 \u0434\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u0435)
@@ -1102,14 +1108,33 @@ const Drop=(()=>{
     m.classList.remove('scrub','dropped');
     m.querySelectorAll('button').forEach(b=>b.classList.remove('on','hov'));
     m.style.cssText='position:absolute;left:0;top:0;margin:0;width:'+c.clientWidth+'px;height:'+c.clientHeight+'px;transform-origin:0 0;pointer-events:none;background:none;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;filter:none;flex:none';
-    const w=document.createElement('span');w.className='drop-mag';w.appendChild(m);d.el.appendChild(w);d.mag=w;
+    const w=document.createElement('span');w.className='drop-mag';
+    const n=c.id==='tabs'?9:7;d.sl=[];
+    for(let i=0;i<n;i++){
+      const sp=document.createElement('span');sp.className='dm-s';
+      const t=Math.abs((i+.5)/n*2-1);
+      if(t>.5)sp.classList.add((i<n/2?'dm-l':'dm-r')+(t>.75?'1':'2'));
+      const mi=i?m.cloneNode(true):m;sp.appendChild(mi);w.appendChild(sp);d.sl.push({sp,m:mi});
+    }
+    d.el.appendChild(w);d.mag=w;
   }
   function magPaint(d,sx,sy,p){
-    if(!d.mag)return;const m=d.mag.firstChild;const M=1+MAG*p;
-    // \u0442\u043e\u0447\u043a\u0430 P \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u044f \u043f\u043e\u043f\u0430\u0434\u0430\u0435\u0442 \u0432 x + w/2 + M\u00b7(P \u2212 \u0446\u0435\u043d\u0442\u0440 \u043a\u0430\u043f\u043b\u0438): \u043a\u043e\u043f\u0438\u044f \u0443\u0432\u0435\u043b\u0438\u0447\u0435\u043d\u0430 \u0440\u043e\u0432\u043d\u043e \u0432 M \u0440\u0430\u0437 \u0438 \u043d\u0435 \u0435\u0437\u0434\u0438\u0442
-    const kx=M/sx,ky=M/sy,cx=d.x+d.w/2,cy=d.top+d.h/2;
-    const tx=d.w/2-kx*cx,ty=d.h/2-ky*cy;
-    m.style.transform='translate('+tx.toFixed(2)+'px,'+ty.toFixed(2)+'px) scale('+kx.toFixed(4)+','+ky.toFixed(4)+')';
+    if(!d.mag||!d.sl)return;
+    // \u0443\u0432\u0435\u043b\u0438\u0447\u0435\u043d\u0438\u0435 \u043e\u043f\u0435\u0440\u0435\u0436\u0430\u0435\u0442 \u0440\u0430\u0437\u0434\u0443\u0432\u0430\u043d\u0438\u0435: \u0432 \u043b\u0438\u043d\u0437\u0435 \u0441\u0440\u0430\u0437\u0443 \u0432\u0438\u0434\u043d\u0430 \u043a\u0440\u0443\u043f\u043d\u0430\u044f \u043a\u043e\u043f\u0438\u044f, \u0430 \u043d\u0435 \u0442\u0430, \u0447\u0442\u043e \u0431\u044b\u043b\u0430 \u043f\u043e\u0434 \u043a\u0430\u043f\u043b\u0435\u0439
+    const q=Math.min(1,Math.max(0,p)),pm=1-(1-q)*(1-q)*(1-q);
+    const M0=1+MAG*pm,K=1+PULL*pm,a=1/M0,b=K-a;
+    const w=d.w,h=d.h,cx=d.x+w/2,cy=d.top+h/2,R=sx*w/2,n=d.sl.length;
+    for(let i=0;i<n;i++){
+      const L0=i*w/n,L1=(i+1)*w/n,tm=((L0+L1)/2-w/2)/(w/2);
+      // f(t) = t/M0 + (K - 1/M0)\u00b7t\u00b3: f(\u00b11) = \u00b1K (\u0437\u0430\u0442\u044f\u0433\u0438\u0432\u0430\u043d\u0438\u0435 \u0441\u043d\u0430\u0440\u0443\u0436\u0438), f'(0) = 1/M0 (\u0443\u0432\u0435\u043b\u0438\u0447\u0435\u043d\u0438\u0435 \u0432 \u0446\u0435\u043d\u0442\u0440\u0435)
+      const f=a*tm+b*tm*tm*tm,fp=a+3*b*tm*tm;
+      const P=cx+R*f,kx=1/(sx*fp);
+      const My=M0*(1-.1*tm*tm*pm),ky=My/sy,ty=h/2-ky*cy;
+      const A=w/2+(w/2)*tm-kx*P;
+      const sl=d.sl[i];
+      sl.sp.style.cssText='left:'+L0.toFixed(2)+'px;width:'+(L1-L0+.6).toFixed(2)+'px';
+      sl.m.style.transform='translate('+(A-L0).toFixed(2)+'px,'+ty.toFixed(2)+'px) scale('+kx.toFixed(4)+','+ky.toFixed(4)+')';
+    }
   }
   return{
     sync,later,attach,
@@ -1338,6 +1363,87 @@ document.addEventListener('touchstart',()=>{},{passive:true});
 document.addEventListener('stylechange',()=>{
   try{Glass.apply();Drop.sync(true);Tabs.lens(true);render()}catch(e){console.error(e)}
 });
+
+/* ================= 2.7.2: \u00ab\u0436\u0435\u043b\u0435\u00bb \u043f\u043b\u0430\u0432\u0430\u044e\u0449\u0438\u0445 \u043a\u043d\u043e\u043f\u043e\u043a, \u043a\u0430\u043a \u0432 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0438 Claude ================= */
+// \u041d\u0430\u0436\u0430\u043b \u2014 \u043a\u043d\u043e\u043f\u043a\u0430 \u0440\u0430\u0437\u0434\u0443\u0432\u0430\u0435\u0442\u0441\u044f (\u044d\u0442\u043e CSS :active). \u041f\u043e\u0432\u0451\u043b \u043f\u0430\u043b\u044c\u0446\u0435\u043c \u2014 \u043a\u043d\u043e\u043f\u043a\u0430 \u0442\u044f\u043d\u0435\u0442\u0441\u044f \u0437\u0430 \u043d\u0438\u043c, \u043a\u0430\u043a \u0436\u0435\u043b\u0435: \u0441\u0434\u0432\u0438\u0433 \u0438 \u0432\u044b\u0442\u044f\u0433\u0438\u0432\u0430\u043d\u0438\u0435
+// \u043f\u043e \u043d\u0430\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u044e \u043f\u0430\u043b\u044c\u0446\u0430, \u043f\u043e\u043f\u0435\u0440\u0451\u043a \u2014 \u0447\u0443\u0442\u044c \u0443\u0436\u0435. \u041e\u0442\u043f\u0443\u0441\u0442\u0438\u043b \u2014 \u043f\u0440\u0443\u0436\u0438\u043d\u0430 \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442 \u043d\u0430 \u043c\u0435\u0441\u0442\u043e (\u043f\u043e \u0432\u0440\u0435\u043c\u0435\u043d\u0438, \u043e\u0434\u0438\u043d\u0430\u043a\u043e\u0432\u043e \u043d\u0430 60 \u0438 120 \u0413\u0446).
+// \u0422\u044f\u043d\u0435\u0448\u044c \u043a \u0441\u043e\u0441\u0435\u0434\u043d\u0435\u0439 \u043a\u043d\u043e\u043f\u043a\u0435 \u2014 \u0441\u043e\u0441\u0435\u0434 \u043d\u0430\u043a\u043b\u043e\u043d\u044f\u0435\u0442\u0441\u044f \u043d\u0430\u0432\u0441\u0442\u0440\u0435\u0447\u0443 (\u00ab\u043c\u043e\u0441\u0442\u0438\u043a\u00bb, \u0443\u043f\u0440\u043e\u0449\u0451\u043d\u043d\u043e: \u0442\u043e\u043b\u044c\u043a\u043e transform).
+// \u041f\u0440\u0430\u0432\u0438\u043b\u0430: \u0432 \u043c\u043e\u043c\u0435\u043d\u0442 \u043a\u0430\u0441\u0430\u043d\u0438\u044f \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u043c\u0435\u043d\u044f\u0435\u0442\u0441\u044f (4.1) \u2014 \u0440\u0430\u0441\u0442\u044f\u0436\u0435\u043d\u0438\u0435 \u043d\u0430\u0447\u0438\u043d\u0430\u0435\u0442\u0441\u044f, \u0442\u043e\u043b\u044c\u043a\u043e \u043a\u043e\u0433\u0434\u0430 \u043f\u0430\u043b\u0435\u0446 \u0441\u0434\u0432\u0438\u043d\u0443\u043b\u0441\u044f \u043d\u0430 6 px;
+// \u043c\u0435\u043d\u044f\u0435\u0442\u0441\u044f \u0442\u043e\u043b\u044c\u043a\u043e transform (4.3); \u043d\u0435\u0442 \u043d\u0430 Low, \u0432 Material You \u0438 \u043f\u0440\u0438 \u00ab\u0443\u043c\u0435\u043d\u044c\u0448\u0435\u043d\u0438\u0438 \u0434\u0432\u0438\u0436\u0435\u043d\u0438\u044f\u00bb.
+const Jelly=(()=>{
+  const SEL='#dock .round,.back,.chip,.iconbtn,.uidchip,.lvlring,.firechip';
+  const SKIP='.sheet,.toast,.gover,#game,.row';
+  const H=document.documentElement;
+  const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+  let cur=null,raf=0;
+  const back=new Set(); // \u043a\u043d\u043e\u043f\u043a\u0438, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u043f\u0440\u0443\u0436\u0438\u043d\u044f\u0442 \u043e\u0431\u0440\u0430\u0442\u043d\u043e
+  const off=()=>H.classList.contains('md')||H.classList.contains('lite')||H.classList.contains('fx-off')||RM.matches;
+  const bigOf=el=>el.matches('#dock .round,.iconbtn,.lvlring')?1.3:1.16;
+  function tf(o){
+    if(!o.s&&!o.tx&&!o.ty&&o.B===1)return '';
+    return 'translate('+o.tx.toFixed(2)+'px,'+o.ty.toFixed(2)+'px) rotate('+o.a.toFixed(4)+'rad) scale('+(1+o.s).toFixed(4)+','+(1-o.s*.38).toFixed(4)+') rotate('+(-o.a).toFixed(4)+'rad) scale('+o.B.toFixed(4)+')';
+  }
+  function neighbour(el,ux,uy){
+    const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bd=1e9;
+    const root=el.parentElement&&el.parentElement.parentElement||document;
+    root.querySelectorAll(SEL).forEach(n=>{if(n===el||n.closest(SKIP))return;const q=n.getBoundingClientRect();if(!q.width)return;
+      const dx=q.left+q.width/2-cx,dy=q.top+q.height/2-cy,dist=Math.hypot(dx,dy);if(dist>Math.max(r.width,r.height)+80)return;
+      const dot=(dx*ux+dy*uy)/(dist||1);if(dot<.6)return;if(dist<bd){bd=dist;best=n}});
+    return best;
+  }
+  function down(e){
+    if(off()||e.button>0)return;
+    const el=e.target.closest&&e.target.closest(SEL);if(!el||el.closest(SKIP)||el.disabled)return;
+    const r=el.getBoundingClientRect();
+    cur={el,id:e.pointerId,x0:e.clientX,y0:e.clientY,w:r.width,h:r.height,on:false,B:bigOf(el),o:{tx:0,ty:0,s:0,a:0,B:1},nb:null,no:null};
+  }
+  function move(e){
+    if(!cur||e.pointerId!==cur.id)return;
+    const dx=e.clientX-cur.x0,dy=e.clientY-cur.y0,d=Math.hypot(dx,dy);
+    if(!cur.on){if(d<6)return;cur.on=true;back.delete(cur.el);cur.el.style.transition='none'}
+    // \u0440\u0435\u0437\u0438\u043d\u0430: \u0447\u0435\u043c \u0434\u0430\u043b\u044c\u0448\u0435 \u043f\u0430\u043b\u0435\u0446, \u0442\u0435\u043c \u043c\u0435\u043d\u044c\u0448\u0435 \u043f\u0440\u0438\u0431\u0430\u0432\u043a\u0430
+    const lim=Math.max(cur.w,cur.h)*.45,pull=d/(1+d/lim);
+    const ux=dx/(d||1),uy=dy/(d||1);
+    cur.o={tx:ux*pull*.55,ty:uy*pull*.55,s:Math.min(.32,pull/Math.max(cur.w,cur.h)*.9),a:Math.atan2(uy,ux),B:cur.B};
+    cur.el.style.transform=tf(cur.o);
+    const nb=neighbour(cur.el,ux,uy);
+    if(nb!==cur.nb){if(cur.nb)release(cur.nb,cur.no);cur.nb=nb;cur.no=nb?{tx:0,ty:0,s:0,a:0,B:1}:null;if(nb){back.delete(nb);nb.style.transition='none'}}
+    if(nb){const k=Math.min(1,pull/lim);cur.no={tx:-ux*k*5,ty:-uy*k*5,s:.1*k,a:Math.atan2(-uy,-ux),B:1+.04*k};nb.style.transform=tf(cur.no)}
+  }
+  function release(el,o){
+    if(!o)return;el._jo=Object.assign({vtx:0,vty:0,vs:0,vB:0},o);back.add(el);if(!raf){raf=requestAnimationFrame(step);step.last=0}
+  }
+  function up(e){
+    if(!cur||e.pointerId!==cur.id)return;
+    const c=cur;cur=null;
+    if(c.on)release(c.el,c.o);
+    if(c.nb)release(c.nb,c.no);
+  }
+  // \u043f\u0440\u0443\u0436\u0438\u043d\u0430 \u043f\u043e \u0432\u0440\u0435\u043c\u0435\u043d\u0438: \u0436\u0451\u0441\u0442\u043a\u043e\u0441\u0442\u044c 380, \u0437\u0430\u0442\u0443\u0445\u0430\u043d\u0438\u0435 \u0447\u0443\u0442\u044c \u043c\u0435\u043d\u044c\u0448\u0435 \u043a\u0440\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0433\u043e \u2014 \u043d\u0435\u0431\u043e\u043b\u044c\u0448\u043e\u0439 \u043f\u0435\u0440\u0435\u043b\u0451\u0442, \u043a\u0430\u043a \u0443 \u0436\u0435\u043b\u0435
+  function step(ts){
+    raf=0;const dt=step.last?Math.min(.034,(ts-step.last)/1000):1/60;step.last=ts;
+    const K=380,C=2*Math.sqrt(K)*.55;
+    for(const el of back){
+      const o=el._jo;if(!o||!el.isConnected){back.delete(el);continue}
+      const n=Math.max(1,Math.round(dt/(1/240))),h=dt/n;
+      for(let i=0;i<n;i++){
+        o.vtx+=(-K*o.tx-C*o.vtx)*h;o.tx+=o.vtx*h;
+        o.vty+=(-K*o.ty-C*o.vty)*h;o.ty+=o.vty*h;
+        o.vs+=(-K*o.s-C*o.vs)*h;o.s+=o.vs*h;
+        o.vB+=(K*(1-o.B)-C*o.vB)*h;o.B+=o.vB*h;
+      }
+      if(Math.abs(o.tx)+Math.abs(o.ty)<.2&&Math.abs(o.s)<.002&&Math.abs(o.B-1)<.002&&Math.abs(o.vtx)+Math.abs(o.vty)<2&&Math.abs(o.vB)<.02){
+        el.style.transform='';el.style.transition='';el._jo=null;back.delete(el);
+      }else el.style.transform=tf(o);
+    }
+    if(back.size)raf=requestAnimationFrame(step);
+  }
+  document.addEventListener('pointerdown',down,{passive:true});
+  document.addEventListener('pointermove',move,{passive:true});
+  document.addEventListener('pointerup',up,{passive:true});
+  document.addEventListener('pointercancel',up,{passive:true});
+  return{get cur(){return cur},get springing(){return back.size}};
+})();
 
 /* ================= \u0432\u043a\u043b\u0430\u0434\u043a\u0430 \u00ab\u041c\u0430\u0433\u0430\u0437\u0438\u043d\u00bb: \u043a\u0435\u0439\u0441\u044b \u0438 \u0440\u044b\u043d\u043e\u043a ================= */
 const CN_SHORT={ru:'\u0420\u043e\u0441\u0441\u0438\u044f',ua:'\u0423\u043a\u0440\u0430\u0438\u043d\u0430',kz:'\u041a\u0430\u0437\u0430\u0445\u0441\u0442\u0430\u043d',us:'\u0421\u0428\u0410',eu:'\u0415\u0432\u0440\u043e\u043f\u0430',ae:'\u0414\u0443\u0431\u0430\u0439',mix:'\u041c\u0438\u043a\u0441'};
@@ -1842,7 +1948,7 @@ function feedRow(x){
   if(x.k==='drop'||x.k==='up'){vis=plateHTML(x.it);what=(x.k==='up'?'\u0430\u043f\u0433\u0440\u0435\u0439\u0434, ':'')+matOf(x.it).n.toLowerCase();val=COIN(p)}
   else if(x.k==='sale'){if(x.kind==='plate'||!x.kind){vis=plateHTML(x.it||{pl:x.pl});what='\u043a\u0443\u043f\u0438\u043b \u0443 '+esc(x.s)}else{vis=x.kind==='sticker'?'<img src="'+Draw.stickerURL(x.it.v,64)+'" width="44" height="44" alt="">':'<canvas data-skin="'+esc(x.it.v)+'" style="width:52px;height:34px"></canvas>';what='\u043a\u0443\u043f\u0438\u043b '+(x.kind==='skin'?'\u0441\u043a\u0438\u043d':'\u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0443')+' \u0443 '+esc(x.s)}val=x.cur==='blat'?BLAT(p):COIN(p)}
   else if(x.k==='run'){vis='<span class="ico" style="background:'+(x.g==='stunt'?'var(--blue)':'var(--orange)')+'">'+ic(x.g==='stunt'?'bike':'car')+'</span>';what='\u0440\u0435\u043a\u043e\u0440\u0434 \u0432 '+(x.g==='stunt'?'\u0421\u0442\u0430\u043d\u0442\u0435':'Rider');val=fmtN(x.sc)+' \u043e\u0447\u043a\u043e\u0432'}
-  else if(x.k==='trk'){vis='<span class="ico" style="background:var(--accent);color:var(--on-accent)">'+ic('flag')+'</span>';what='\u0440\u0435\u043a\u043e\u0440\u0434 \u0442\u0440\u0430\u0441\u0441\u044b';val=L.fmtMs(x.ms)}
+  else if(x.k==='trk'){vis='<span class="ico" style="background:var(--accent);color:var(--on-accent)">'+ic('flag')+'</span>';what='\u0440\u0435\u043a\u043e\u0440\u0434 \u0442\u0440\u0430\u0441\u0441\u044b'+(x.rd&&L.TRK_ROADS[x.rd]?' \u00b7 '+L.TRK_ROADS[x.rd].n:'');val=L.fmtMs(x.ms)}
   else if(x.k==='skin'||x.k==='sticker'){vis='<span class="ico" style="background:var(--purple)">'+ic(x.k==='skin'?'car':'sticker')+'</span>';what='\u0432\u044b\u0431\u0438\u043b '+(x.k==='skin'?'\u0441\u043a\u0438\u043d \u00ab'+esc((SKINS[x.v]||{}).n||'')+'\u00bb':'\u043d\u0430\u043a\u043b\u0435\u0439\u043a\u0443 \u00ab'+esc((STICKERS[x.v]||{}).n||'')+'\u00bb')}
   const plateVis=x.k==='drop'||x.k==='up'||(x.k==='sale'&&(x.kind==='plate'||!x.kind));
   return'<button class="row" data-act="profile" data-uid="'+esc(x.u||'')+'">'+(plateVis?'<div style="width:104px;flex:none">'+vis+'</div>':vis.startsWith('<span')?vis:'<span class="ico" style="background:var(--card2)">'+vis+'</span>')+
@@ -2524,25 +2630,27 @@ RENDER.games=()=>{
   const trkFav=S.fav.includes('track');
   const trkStat=trk.bestMs>0
     ?'\u041b\u0438\u0447\u043d\u044b\u0439 \u0440\u0435\u043a\u043e\u0440\u0434: <b class="num">'+L.fmtMs(trk.bestMs)+'</b> \u00b7 \u043f\u043e\u043f\u044b\u0442\u043e\u043a: '+fmtN(trk.att||0)
-    :(trk.att>0?'\u041b\u0443\u0447\u0448\u0438\u0439 \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441: <b class="num">'+(trk.bestPct||0)+'%</b> \u00b7 \u043f\u043e\u043f\u044b\u0442\u043e\u043a: '+fmtN(trk.att):'\u0422\u0440\u0438 \u0443\u0447\u0430\u0441\u0442\u043a\u0430 \u043f\u043e\u0434\u0440\u044f\u0434 \u043d\u0430 \u0432\u0440\u0435\u043c\u044f \u00b7 \u0447\u0435\u043a\u043f\u043e\u0438\u043d\u0442\u044b \u0438 \u043f\u0440\u0438\u0437\u0440\u0430\u043a\u0438');
+    :(trk.att>0?'\u041b\u0443\u0447\u0448\u0438\u0439 \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441: <b class="num">'+(trk.bestPct||0)+'%</b> \u00b7 \u043f\u043e\u043f\u044b\u0442\u043e\u043a: '+fmtN(trk.att):'\u0427\u0435\u0442\u044b\u0440\u0435 \u0443\u0447\u0430\u0441\u0442\u043a\u0430 \u043f\u043e\u0434\u0440\u044f\u0434 \u043d\u0430 \u0432\u0440\u0435\u043c\u044f \u00b7 \u0442\u0440\u0438 \u0434\u043e\u0440\u043e\u0433\u0438, \u043f\u0440\u0438\u0437\u0440\u0430\u043a\u0438 \u0438 \u0447\u0435\u043a\u043f\u043e\u0438\u043d\u0442\u044b');
 
   el.innerHTML=topHTML('\u0418\u0433\u0440\u044b')+
     '<div class="trk-card" style="margin-top:12px">'+
       '<div class="trk-pic" data-act="trkPlay" role="button" tabindex="0" aria-label="\u0418\u0433\u0440\u0430\u0442\u044c: \u0422\u0440\u0430\u0441\u0441\u0430">'+
         '<canvas data-scene="track"></canvas>'+
-        '<span class="lbl badge" style="background:rgba(0,0,0,.52);color:#fff">'+ic('flag')+'\u0420\u0430\u0439\u043e\u043d \u00b7 3 \u0443\u0447\u0430\u0441\u0442\u043a\u0430</span>'+
+        '<span class="lbl badge" style="background:rgba(0,0,0,.52);color:#fff">'+ic('flag')+'\u0420\u0430\u0439\u043e\u043d \u00b7 4 \u0443\u0447\u0430\u0441\u0442\u043a\u0430 \u00b7 3 \u0434\u043e\u0440\u043e\u0433\u0438</span>'+
       '</div>'+
       '<button class="heart'+(trkFav?' on':'')+'" data-act="fav" data-g="track" aria-label="'+(trkFav?'\u0423\u0431\u0440\u0430\u0442\u044c \u0438\u0437 \u043b\u044e\u0431\u0438\u043c\u044b\u0445':'\u0412 \u043b\u044e\u0431\u0438\u043c\u044b\u0435')+'">'+ic(trkFav?'heart':'heartO')+'</button>'+
       '<div class="trk-body">'+
         '<div class="trk-head"><span class="gi" style="background:linear-gradient(145deg,#ff7a1a,#e02658);color:#fff">'+ic('flag')+'</span>'+
-          '<div class="mid"><div class="tt">\u0422\u0440\u0430\u0441\u0441\u0430 \u00b7 \u0420\u0430\u0439\u043e\u043d\u043d\u044b\u0439 \u0441\u043f\u0440\u0438\u043d\u0442</div><div class="ss">Rider \u2192 \u0414\u0440\u0430\u0433 402 \u043c \u2192 \u0421\u0442\u0430\u043d\u0442</div></div>'+
+          '<div class="mid"><div class="tt">\u0422\u0440\u0430\u0441\u0441\u0430 \u00b7 \u0420\u0430\u0439\u043e\u043d\u043d\u044b\u0439 \u0441\u043f\u0440\u0438\u043d\u0442</div><div class="ss">Rider \u2192 \u0414\u0440\u0430\u0433 \u2192 \u0421\u0442\u0430\u043d\u0442 \u2192 \u0413\u0430\u0437 \u0432 \u043f\u043e\u043b</div></div>'+
         '</div>'+
         '<div class="trk-meta">'+trkStat+'</div>'+
         '<div class="trk-acts">'+
           '<button class="btn pri md" data-act="trkPlay">'+ic('play')+'\u0418\u0433\u0440\u0430\u0442\u044c</button>'+
           '<button class="btn md" data-act="trkPracSheet">\u041f\u0440\u0430\u043a\u0442\u0438\u043a\u0430</button>'+
           '<button class="btn md" data-act="trkBoard">'+ic('crown')+'\u0420\u0435\u043a\u043e\u0440\u0434\u044b</button>'+
+          '<button class="btn md" data-act="trkTut">'+(trk.tut?'':ic('gift'))+'\u041e\u0431\u0443\u0447\u0435\u043d\u0438\u0435</button>'+
         '</div>'+
+        (trk.tut?'':'<div class="trk-meta" style="background:var(--fill3)">\u041e\u0431\u0443\u0447\u0435\u043d\u0438\u0435: 2 \u043c\u0438\u043d\u0443\u0442\u044b, \u0438\u0433\u0440\u0430 \u043f\u043e\u0434\u0441\u043a\u0430\u0436\u0435\u0442 \u043a\u0430\u0436\u0434\u043e\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435. \u041d\u0430\u0433\u0440\u0430\u0434\u0430 '+fmt(L.TRK_TUT.reward)+' \u043e\u0434\u0438\u043d \u0440\u0430\u0437</div>')+
       '</div>'+
     '</div>'+
     secH('\u0410\u0440\u043a\u0430\u0434\u043d\u044b\u0435 \u0440\u0435\u0436\u0438\u043c\u044b')+
@@ -2570,42 +2678,73 @@ ACT.play=el=>{
   if(Net.status!=='on'){toast('\u041d\u0435\u0442 \u0441\u0432\u044f\u0437\u0438 \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c. \u0417\u0430\u0435\u0437\u0434 \u043d\u0435 \u0437\u0430\u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044f','err')}
   Games.open(g);
 };
+// 2.7.2: \u043f\u0435\u0440\u0432\u044b\u0439 \u0440\u0430\u0437 \u043d\u0430 \u0442\u0440\u0430\u0441\u0441\u0435 \u2014 \u043f\u0440\u0435\u0434\u043b\u0430\u0433\u0430\u0435\u043c \u043e\u0431\u0443\u0447\u0435\u043d\u0438\u0435 (\u043e\u0434\u0438\u043d \u0440\u0430\u0437 \u043d\u0430 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435), \u0432\u044b\u0431\u043e\u0440 \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f \u0437\u0430 \u0438\u0433\u0440\u043e\u043a\u043e\u043c
 ACT.trkPlay=()=>{
+  const trk=S.track||{};
+  let asked=false;try{asked=localStorage.getItem('nomera272_tutask')==='1'}catch(e){}
+  if(!trk.tut&&!(trk.att>0)&&!asked){
+    try{localStorage.setItem('nomera272_tutask','1')}catch(e){}
+    Sheet.open({title:'\u041f\u0435\u0440\u0432\u044b\u0439 \u0440\u0430\u0437 \u043d\u0430 \u0442\u0440\u0430\u0441\u0441\u0435?',lead:'\u041a\u043e\u0440\u043e\u0442\u043a\u043e\u0435 \u043e\u0431\u0443\u0447\u0435\u043d\u0438\u0435: \u0438\u0433\u0440\u0430 \u0437\u0430\u043c\u0438\u0440\u0430\u0435\u0442 \u0438 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442, \u043a\u0443\u0434\u0430 \u043d\u0430\u0436\u0430\u0442\u044c, \u2014 \u043d\u0430 \u043a\u0430\u0436\u0434\u043e\u043c \u0438\u0437 4 \u0443\u0447\u0430\u0441\u0442\u043a\u043e\u0432. \u041e\u0448\u0438\u0431\u043a\u0438 \u043d\u0435 \u0441\u0442\u0440\u0430\u0448\u043d\u044b.',
+      body:'<div class="pad" style="display:grid;gap:10px"><button class="btn pri wide" data-act="trkTut">'+ic('gift')+'\u041f\u0440\u043e\u0439\u0442\u0438 \u043e\u0431\u0443\u0447\u0435\u043d\u0438\u0435 \u00b7 +'+fmt(L.TRK_TUT.reward)+'</button><button class="btn wide" data-act="trkPlayNow">\u0421\u0440\u0430\u0437\u0443 \u0432 \u0437\u0430\u0435\u0437\u0434</button></div>'});
+    return;
+  }
+  ACT.trkPlayNow();
+};
+ACT.trkPlayNow=()=>{
+  Sheet.close&&Sheet.close();
   if(Net.status!=='on')toast('\u041d\u0435\u0442 \u0441\u0432\u044f\u0437\u0438 \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c. \u0420\u0435\u043a\u043e\u0440\u0434 \u043d\u0435 \u0437\u0430\u043f\u0438\u0448\u0435\u0442\u0441\u044f','err');
   Games.track({mode:'normal'});
 };
-ACT.trkPracSheet=()=>{
+ACT.trkTut=()=>{
+  Sheet.close&&Sheet.close();
+  Games.tut();
+};
+let trkPracRoad='r1';
+function trkPracBody(){
   const trk=S.track||{sec:{}};
-  const list=['rider','drag','stunt'].map(sid=>{
+  const roads='<div class="pad" style="margin-bottom:10px"><div class="ey" style="margin:0 2px 6px">\u0414\u043e\u0440\u043e\u0433\u0430 \u0434\u043b\u044f Rider \u0438 \u0421\u0442\u0430\u043d\u0442\u0430</div><div class="segbox">'+
+    L.TRK_ROAD_IDS.map(r=>'<button class="'+(trkPracRoad===r?'on':'')+'" data-act="trkPracRoad" data-r="'+r+'">'+esc(L.TRK_ROADS[r].n)+'</button>').join('')+'</div></div>';
+  const list=L.TRK_MAIN.secs.map(sid=>{
     const m=L.TRK_SECS[sid];
-    const bms=trk.sec&&trk.sec[sid]&&trk.sec[sid].bestMs;
-    const bg=sid==='rider'?'var(--orange)':sid==='drag'?'var(--red)':'var(--blue)';
-    const icon=sid==='stunt'?'bike':sid==='drag'?'speed':'car';
+    const key=L.trkSecKey(sid,trkPracRoad);
+    const bms=trk.sec&&trk.sec[key]&&trk.sec[key].bestMs;
+    const bg=sid==='rider'?'var(--orange)':sid==='drag'?'var(--red)':sid==='tap'?'var(--pink)':'var(--blue)';
+    const icon=sid==='stunt'?'bike':sid==='drag'?'flag':sid==='tap'?'tap':'car';
     return '<button class="row" data-act="trkPracGo" data-sec="'+sid+'">'+
       '<span class="ico" style="background:'+bg+'">'+ic(icon)+'</span>'+
       '<div class="mid"><div class="tt">'+esc(m.n)+'</div>'+
-      '<div class="ss">'+esc(m.sub)+' \u00b7 '+(bms?'\u0440\u0435\u043a\u043e\u0440\u0434 '+L.fmtMs(bms):'\u0435\u0449\u0451 \u0431\u0435\u0437 \u0432\u0440\u0435\u043c\u0435\u043d\u0438')+'</div>'+
-      '<div class="ey">\u041b\u0435\u0432\u043e: '+esc(m.lLbl)+' \u00b7 \u041f\u0440\u0430\u0432\u043e: '+esc(m.rLbl)+'</div></div>'+
+      '<div class="ss">'+(m.road?esc(L.TRK_ROADS[trkPracRoad].n)+' \u00b7 ':'')+(bms?'\u0440\u0435\u043a\u043e\u0440\u0434 '+L.fmtMs(bms):'\u0435\u0449\u0451 \u0431\u0435\u0437 \u0432\u0440\u0435\u043c\u0435\u043d\u0438')+'</div></div>'+
       '<span class="pill">\u0421\u0442\u0430\u0440\u0442</span></button>';
   }).join('');
+  return roads+'<div class="rows">'+list+'</div>';
+}
+ACT.trkPracSheet=()=>{
   Sheet.open({
     title:'\u041f\u0440\u0430\u043a\u0442\u0438\u043a\u0430 \u0443\u0447\u0430\u0441\u0442\u043a\u043e\u0432',
-    lead:'\u041e\u0442\u0440\u0430\u0431\u043e\u0442\u0430\u0439\u0442\u0435 \u043b\u044e\u0431\u043e\u0439 \u0443\u0447\u0430\u0441\u0442\u043e\u043a \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e: \u0441\u0432\u0435\u0442\u043e\u0444\u043e\u0440 \u0438 \u041a\u041f\u041f \u0432 \u0434\u0440\u0430\u0433\u0435, \u043f\u0440\u044b\u0436\u043a\u0438 \u0432 Rider \u0438\u043b\u0438 \u0431\u0430\u043b\u0430\u043d\u0441 \u0432\u0438\u043b\u043b\u0438 \u0432 \u0421\u0442\u0430\u043d\u0442\u0435.',
-    body:'<div class="rows">'+list+'</div>'
+    lead:'\u041e\u0442\u0440\u0430\u0431\u043e\u0442\u0430\u0439\u0442\u0435 \u043b\u044e\u0431\u043e\u0439 \u0443\u0447\u0430\u0441\u0442\u043e\u043a \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e. \u0414\u043e\u0440\u043e\u0433\u0443 \u0434\u043b\u044f Rider \u0438 \u0421\u0442\u0430\u043d\u0442\u0430 \u0437\u0434\u0435\u0441\u044c \u043c\u043e\u0436\u043d\u043e \u0432\u044b\u0431\u0440\u0430\u0442\u044c, \u0432 \u0437\u0430\u0435\u0437\u0434\u0435 \u0435\u0451 \u0432\u044b\u0431\u0438\u0440\u0430\u0435\u0442 \u0441\u043b\u0443\u0447\u0430\u0439.',
+    body:'<div id="trk-prac-box">'+trkPracBody()+'</div>'
   });
 };
+ACT.trkPracRoad=el=>{trkPracRoad=L.trkRoad(el.dataset.r);const b=$('trk-prac-box');if(b)b.innerHTML=trkPracBody()};
 ACT.trkPracGo=el=>{
   const sec=el.dataset.sec||'rider';
   Sheet.close();
-  Games.track({mode:'practice',sec});
+  Games.track({mode:'practice',sec,road:trkPracRoad});
 };
 
-let trkLbTab='track',trkLbData=null;
+// 2.7.2: \u0442\u0430\u0431\u043b\u0438\u0446\u044b \u043f\u043e \u0434\u043e\u0440\u043e\u0433\u0430\u043c. \u0422\u0440\u0430\u0441\u0441\u0430, Rider \u0438 \u0421\u0442\u0430\u043d\u0442 \u2014 \u0441\u0432\u043e\u044f \u0442\u0430\u0431\u043b\u0438\u0446\u0430 \u0443 \u043a\u0430\u0436\u0434\u043e\u0439 \u0434\u043e\u0440\u043e\u0433\u0438; \u0414\u0440\u0430\u0433 \u0438 \u00ab\u0413\u0430\u0437 \u0432 \u043f\u043e\u043b\u00bb \u043e\u0431\u0449\u0438\u0435
+let trkLbTab='track',trkLbData=null,trkLbRoad='r1';
+function trkBotBoard(road){
+  const bots=L.trkBots(road);
+  const sec={};for(const sid of L.TRK_MAIN.secs)sec[sid]=bots.map(b=>({uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.sec[sid].timeMs,veh:b.veh}));
+  return{road,track:bots.map(b=>({uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.timeMs,splits:b.splits,veh:b.veh})),sec};
+}
 function renderTrkBoardBody(){
-  const tabs=[['track','\u0422\u0440\u0430\u0441\u0441\u0430'],['rider','Rider'],['drag','\u0414\u0440\u0430\u0433'],['stunt','\u0421\u0442\u0430\u043d\u0442']];
-  const d=trkLbData;
+  const tabs=[['track','\u0422\u0440\u0430\u0441\u0441\u0430'],['rider','Rider'],['drag','\u0414\u0440\u0430\u0433'],['stunt','\u0421\u0442\u0430\u043d\u0442'],['tap','\u0413\u0430\u0437']];
+  const d=trkLbData&&trkLbData.road===trkLbRoad?trkLbData:null;
   const rows=!d?[]:trkLbTab==='track'?(d.track||[]):((d.sec&&d.sec[trkLbTab])||[]);
-  const scope=trkLbTab==='track'?L.trkScopeTrack(L.TRK_MAIN.id,L.TRK_MAIN.diff):L.trkScopeSec(trkLbTab,L.TRK_MAIN.diff,L.TRK_MAIN.len);
+  const byRoad=trkLbTab==='track'||(L.TRK_SECS[trkLbTab]&&L.TRK_SECS[trkLbTab].road);
+  const scope=trkLbTab==='track'?L.trkScopeTrack(trkLbRoad,L.TRK_MAIN.diff):L.trkScopeSec(trkLbTab,L.TRK_MAIN.diff,L.TRK_MAIN.len,trkLbRoad);
   let listHtml='';
   if(!d){
     listHtml='<div class="empty">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043c \u0442\u0430\u0431\u043b\u0438\u0446\u0443 \u0440\u0435\u043a\u043e\u0440\u0434\u043e\u0432\u2026</div>';
@@ -2627,55 +2766,57 @@ function renderTrkBoardBody(){
         '</div>'+
         '<div class="end" style="display:grid;justify-items:end;gap:5px">'+
           '<b class="num" style="font-size:15px">'+L.fmtMs(r.timeMs)+'</b>'+
-          '<button class="pill sm" data-act="trkGhostPlay" data-uid="'+esc(r.uid)+'" data-scope="'+esc(scope)+'" data-sec="'+esc(trkLbTab)+'">\u041f\u0440\u0438\u0437\u0440\u0430\u043a</button>'+
+          '<button class="pill sm" data-act="trkGhostPlay" data-uid="'+esc(r.uid)+'" data-scope="'+esc(scope)+'" data-sec="'+esc(trkLbTab)+'" data-road="'+trkLbRoad+'">\u041f\u0440\u0438\u0437\u0440\u0430\u043a</button>'+
         '</div>'+
       '</div>';
     }).join('')+'</div>';
   }
   return '<div class="pad" style="margin-bottom:10px"><div class="segbox">'+
     tabs.map(([k,n])=>'<button class="'+(trkLbTab===k?'on':'')+'" data-act="trkLbSw" data-k="'+k+'">'+n+'</button>').join('')+
-    '</div></div>'+
+    '</div>'+
+    (byRoad?'<div class="segbox" style="margin-top:8px">'+L.TRK_ROAD_IDS.map(r=>'<button class="'+(trkLbRoad===r?'on':'')+'" data-act="trkLbRoad" data-r="'+r+'">'+esc(L.TRK_ROADS[r].n)+'</button>').join('')+'</div>'
+      :'<p class="note" style="margin:8px 2px 0">'+(trkLbTab==='drag'?'\u0414\u0440\u0430\u0433':'\u00ab\u0413\u0430\u0437 \u0432 \u043f\u043e\u043b\u00bb')+' \u043e\u0434\u0438\u043d\u0430\u043a\u043e\u0432 \u043d\u0430 \u0432\u0441\u0435\u0445 \u0434\u043e\u0440\u043e\u0433\u0430\u0445 \u2014 \u0442\u0430\u0431\u043b\u0438\u0446\u0430 \u043e\u0431\u0449\u0430\u044f.</p>')+
+    '</div>'+
     listHtml+
     '<p class="note">\u0412\u0441\u0435 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u044f\u044e\u0442\u0441\u044f \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c \u043f\u043e \u0437\u0430\u043f\u0438\u0441\u0438 \u043d\u0430\u0436\u0430\u0442\u0438\u0439. \u0421\u043e\u043f\u0435\u0440\u043d\u0438\u043a\u0438 \u0441 \u043f\u043e\u043c\u0435\u0442\u043a\u043e\u0439 \u00ab\u0431\u043e\u0442\u00bb \u0435\u0434\u0443\u0442 \u043f\u043e \u0442\u0435\u043c \u0436\u0435 \u043f\u0440\u0430\u0432\u0438\u043b\u0430\u043c \u0444\u0438\u0437\u0438\u043a\u0438 \u0431\u0435\u0437 \u043f\u043e\u0434\u043a\u0440\u0443\u0442\u043a\u0438 \u0438 \u0443\u0441\u0442\u0443\u043f\u0430\u044e\u0442 \u043c\u0435\u0441\u0442\u0430 \u0436\u0438\u0432\u044b\u043c \u0438\u0433\u0440\u043e\u043a\u0430\u043c \u043f\u043e \u043c\u0435\u0440\u0435 \u0440\u043e\u0441\u0442\u0430 \u043e\u043d\u043b\u0430\u0439\u043d\u0430.</p>';
 }
+async function trkLbLoad(){
+  const rd=trkLbRoad;
+  try{trkLbData=await call('pub.track',{diff:L.TRK_MAIN.diff,len:L.TRK_MAIN.len,road:rd});if(!trkLbData.road)trkLbData.road=rd}
+  catch(e){trkLbData=trkBotBoard(rd)}
+  if(rd!==trkLbRoad)return;
+  const box=$('trk-lb-box');if(box)box.innerHTML=renderTrkBoardBody();
+}
 ACT.trkBoard=async()=>{
   trkLbTab='track';
-  Sheet.open({title:'\u0420\u0435\u043a\u043e\u0440\u0434\u044b \u00b7 \u0420\u0430\u0439\u043e\u043d',lead:'\u0412\u0440\u0435\u043c\u044f \u0434\u043e \u0442\u044b\u0441\u044f\u0447\u043d\u044b\u0445 \u0434\u043e\u043b\u0435\u0439 \u0441\u0435\u043a\u0443\u043d\u0434\u044b. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u00ab\u041f\u0440\u0438\u0437\u0440\u0430\u043a\u00bb, \u0447\u0442\u043e\u0431\u044b \u043f\u0440\u043e\u0435\u0445\u0430\u0442\u044c \u0440\u044f\u0434\u043e\u043c \u0441 \u043c\u0430\u0448\u0438\u043d\u043e\u0439 \u0438 \u043d\u043e\u043c\u0435\u0440\u043e\u043c \u043b\u044e\u0431\u043e\u0433\u043e \u0438\u0433\u0440\u043e\u043a\u0430.',body:'<div id="trk-lb-box">'+renderTrkBoardBody()+'</div>'});
-  try{
-    trkLbData=await call('pub.track',{diff:L.TRK_MAIN.diff,len:L.TRK_MAIN.len});
-  }catch(e){
-    const bots=L.trkBots();
-    trkLbData={
-      track:bots.map(b=>({uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.timeMs,splits:b.splits,veh:b.veh})),
-      sec:{
-        rider:bots.map(b=>({uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.sec.rider.timeMs,veh:b.veh})),
-        drag:bots.map(b=>({uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.sec.drag.timeMs,veh:b.veh})),
-        stunt:bots.map(b=>({uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.sec.stunt.timeMs,veh:b.veh}))
-      }
-    };
-  }
-  const box=$('trk-lb-box');if(box)box.innerHTML=renderTrkBoardBody();
+  Sheet.open({title:'\u0420\u0435\u043a\u043e\u0440\u0434\u044b \u00b7 \u0420\u0430\u0439\u043e\u043d',lead:'\u0412\u0440\u0435\u043c\u044f \u0434\u043e \u0442\u044b\u0441\u044f\u0447\u043d\u044b\u0445 \u0434\u043e\u043b\u0435\u0439 \u0441\u0435\u043a\u0443\u043d\u0434\u044b. \u0423 \u043a\u0430\u0436\u0434\u043e\u0439 \u0434\u043e\u0440\u043e\u0433\u0438 \u0441\u0432\u043e\u044f \u0442\u0430\u0431\u043b\u0438\u0446\u0430. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u00ab\u041f\u0440\u0438\u0437\u0440\u0430\u043a\u00bb, \u0447\u0442\u043e\u0431\u044b \u043f\u0440\u043e\u0435\u0445\u0430\u0442\u044c \u0440\u044f\u0434\u043e\u043c \u0441 \u043c\u0430\u0448\u0438\u043d\u043e\u0439 \u043b\u044e\u0431\u043e\u0433\u043e \u0438\u0433\u0440\u043e\u043a\u0430.',body:'<div id="trk-lb-box">'+renderTrkBoardBody()+'</div>'});
+  trkLbLoad();
 };
 ACT.trkLbSw=el=>{
   trkLbTab=el.dataset.k||'track';
   const box=$('trk-lb-box');if(box)box.innerHTML=renderTrkBoardBody();
 };
+ACT.trkLbRoad=el=>{
+  trkLbRoad=L.trkRoad(el.dataset.r);
+  const box=$('trk-lb-box');if(box)box.innerHTML=renderTrkBoardBody();
+  trkLbLoad();
+};
 ACT.trkGhostPlay=async el=>{
-  const uid=el.dataset.uid,scope=el.dataset.scope,sec=el.dataset.sec;
+  const uid=el.dataset.uid,scope=el.dataset.scope,sec=el.dataset.sec,road=L.trkRoad(el.dataset.road);
   el.disabled=true;
   let ghost=null;
   try{
-    const r=await call('pub.track',{ghostUid:uid,scope});
+    const r=await call('pub.track',{ghostUid:uid,scope,road});
     ghost=r&&r.ghost||null;
   }catch(e){
-    const b=L.trkBots().find(x=>String(x.uid)===String(uid));
+    const b=L.trkBots(road).find(x=>String(x.uid)===String(uid));
     if(b)ghost=sec==='track'?{uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.timeMs,splits:b.splits,replays:b.replays,veh:b.veh}:{uid:String(b.uid),nick:b.nick,bot:true,timeMs:b.sec[sec].timeMs,splits:[b.sec[sec].timeMs],replays:[b.sec[sec].replay],veh:b.veh};
   }
   el.disabled=false;
   if(!ghost||!ghost.replays||!ghost.replays.length){toast('\u0417\u0430\u043f\u0438\u0441\u044c \u043f\u0440\u0438\u0437\u0440\u0430\u043a\u0430 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430','err');return}
   Sheet.close();
-  if(sec==='track')Games.track({mode:'normal',ghost});
-  else Games.track({mode:'practice',sec,ghost});
+  if(sec==='track')Games.track({mode:'normal',ghost,road});
+  else Games.track({mode:'practice',sec,ghost,road});
 };
 
 /* ---------- \u0441\u0432\u043e\u044f \u043c\u0443\u0437\u044b\u043a\u0430: \u0444\u0430\u0439\u043b\u044b \u043d\u0430 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435 (IndexedDB), \u0442\u0440\u0435\u043a\u0438 \u0438\u0437 \u0431\u043e\u0442\u0430 \u0441\u043a\u0430\u0447\u0438\u0432\u0430\u044e\u0442\u0441\u044f \u0441\u044e\u0434\u0430 \u0436\u0435 ---------- */
@@ -3500,7 +3641,7 @@ RENDER.account=()=>{
       '<button class="li" data-act="history"><span class="lic" style="background:var(--stars)">'+ic('star')+'</span><span class="lt">\u041c\u043e\u0438 \u043f\u043e\u043a\u0443\u043f\u043a\u0438</span>'+ic('chev','chev')+'</button>'+
       (Net.me.role?'<button class="li" data-act="admin"><span class="lic" style="background:var(--red)">'+ic('shield')+'</span><span class="lt">\u0410\u0434\u043c\u0438\u043d-\u043f\u0430\u043d\u0435\u043b\u044c</span>'+(Net.me.role==='owner'&&!Net.me.elev?'<span class="lv">'+ic('lock')+'</span>':'')+ic('chev','chev')+'</button>':'')+
     '</div>'+
-    '<div class="pad" style="margin-top:22px;text-align:center">'+(Net.me.role==='admin'||Net.me.role==='senior'?'':'<button class="muted" data-act="ownerLogin" style="font-size:13px">'+(Net.me.role==='owner'?'\u0421\u0435\u0441\u0441\u0438\u044f \u0432\u043b\u0430\u0434\u0435\u043b\u044c\u0446\u0430':'\u0412\u0445\u043e\u0434 \u0434\u043b\u044f \u0432\u043b\u0430\u0434\u0435\u043b\u044c\u0446\u0430')+'</button>')+'<div class="muted" style="font-size:12px;margin-top:6px">\u0412\u044b\u0431\u0438\u0432\u0430\u043d\u0438\u0435 \u043d\u043e\u043c\u0435\u0440\u043e\u0432 2.7.1</div></div>';
+    '<div class="pad" style="margin-top:22px;text-align:center">'+(Net.me.role==='admin'||Net.me.role==='senior'?'':'<button class="muted" data-act="ownerLogin" style="font-size:13px">'+(Net.me.role==='owner'?'\u0421\u0435\u0441\u0441\u0438\u044f \u0432\u043b\u0430\u0434\u0435\u043b\u044c\u0446\u0430':'\u0412\u0445\u043e\u0434 \u0434\u043b\u044f \u0432\u043b\u0430\u0434\u0435\u043b\u044c\u0446\u0430')+'</button>')+'<div class="muted" style="font-size:12px;margin-top:6px">\u0412\u044b\u0431\u0438\u0432\u0430\u043d\u0438\u0435 \u043d\u043e\u043c\u0435\u0440\u043e\u0432 2.7.2</div></div>';
   hydrateAvas(el);
   requestAnimationFrame(()=>{const cv=$('acc-veh');if(cv)Draw.preview(cv,gV,vehLook(gV),{k:gV==='bike'?.82:.86})});
   loadWall(Net.me.uid,$('acc-wall'));
@@ -4695,7 +4836,7 @@ RENDER.shop();
 connect();
 setInterval(()=>{if(!document.hidden&&Net.status==='on'&&Tabs.cur==='games'&&!Page.stack.length)RENDER.games()},30000);
 // 2.6.1: \u043e\u0441\u0442\u0440\u043e\u0432\u043e\u043a \u0432\u0441\u0435\u0433\u0434\u0430 \u043d\u0430 \u044d\u043a\u0440\u0430\u043d\u0435 \u2014 \u043f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u043f\u043e\u0441\u043b\u0435 \u0437\u0430\u043f\u0443\u0441\u043a\u0430 (\u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0442\u0440\u0435\u043a \u043d\u0430 \u043f\u0430\u0443\u0437\u0435 \u0438\u043b\u0438 \u00ab\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u043c\u0443\u0437\u044b\u043a\u0443\u00bb)
-window.__app&&(window.__app.openerFit=openerFit,window.__app.Drop=Drop);
+window.__app&&(window.__app.openerFit=openerFit,window.__app.Drop=Drop,window.__app.Jelly=Jelly);
 setTimeout(()=>{try{Island.refresh()}catch(e){console.error(e)}},600);
 
 })();
