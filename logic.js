@@ -1,4 +1,4 @@
-/* Vybivanie nomerov 2.7.2: shared game logic */
+/* Vybivanie nomerov 2.7.3: shared game logic */
 (function(root){
 root.L=(function(){
 'use strict';
@@ -1246,12 +1246,17 @@ function trkBots(road){
 
 // ==LOGIC== \u041e\u0431\u0449\u0430\u044f \u043b\u043e\u0433\u0438\u043a\u0430 \u0438\u0433\u0440\u044b 2.1: \u043e\u0434\u0438\u043d\u0430\u043a\u043e\u0432\u043e \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u043d\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0435 \u0438 \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.
 const MSK=3*3600e3,DAY=864e5,WEEK=7*DAY;
-const BOX_CAP=250,INV_CAP=300,BUYBACK=.70,FEE=.05,MAX_LIST=500,MIN_ASK=10,MAX_ASK=1e10,START_BAL=100000;
+const BOX_CAP=250,INV_CAP=300,BUYBACK=.70,FEE=.05,MAX_LIST=500,MIN_ASK=10,MAX_ASK=1e10,START_BAL=1000000;
+// 2.7.3: \u043d\u043e\u0432\u0438\u0447\u043e\u043a \u043d\u0430\u0447\u0438\u043d\u0430\u0435\u0442 \u0441 1 000 000 (\u0431\u044b\u043b\u043e 100 000)
+// 2.7.3: \u0440\u0430\u0437\u043e\u0432\u044b\u0439 \u043f\u043e\u0434\u0430\u0440\u043e\u043a \u0432\u0441\u0435\u043c, \u043a\u0442\u043e \u0431\u044b\u043b \u0434\u043e 2.7.3, \u2014 +900 000 \u043c\u043e\u043d\u0435\u0442 (\u0432\u044b\u0434\u0430\u0451\u0442\u0441\u044f \u043f\u0440\u0438 \u0432\u0445\u043e\u0434\u0435, \u0431\u0435\u0437 \u0441\u0440\u043e\u043a\u0430, \u043f\u0438\u0448\u0435\u0442\u0441\u044f \u0432 \u0436\u0443\u0440\u043d\u0430\u043b \u043a\u0430\u043a in:gift)
+const SYS_GIFTS=[{id:'g273',t:0,sys:1,give:{m:900000},note:'\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 2.7.3: \u0442\u0435\u043f\u0435\u0440\u044c \u0432\u0441\u0435 \u043d\u0430\u0447\u0438\u043d\u0430\u044e\u0442 \u0441 1 000 000'}];
 const KEY_COINS=500;            // 1 \u043a\u043b\u044e\u0447 = 500 \u043c\u043e\u043d\u0435\u0442, \u0442\u043e\u043b\u044c\u043a\u043e \u0432 \u044d\u0442\u0443 \u0441\u0442\u043e\u0440\u043e\u043d\u0443
 const GOLD_RATE=50;             // \u043f\u0435\u0440\u0435\u043d\u043e\u0441 \u0433\u043e\u043b\u0434\u044b \u0438\u0437 2.0: 1 \u0433\u043e\u043b\u0434\u0430 = 50 \u043c\u043e\u043d\u0435\u0442
 const GAME_TOTAL=60000,GAME_WIN=12*3600e3,KEY_EVERY=3000,FAV_W=1.5,FAV_MAX=2;
 const PAY_GAMES=['rider','stunt'];  // \u043a\u043b\u0430\u0441\u0441\u0438\u0447\u0435\u0441\u043a\u0438\u0435 \u0440\u0435\u0436\u0438\u043c\u044b \u0441 \u0432\u044b\u043f\u043b\u0430\u0442\u043e\u0439 (\u0434\u043e\u043b\u0438 30 000 / 36 000 \u043d\u0435 \u0442\u0440\u043e\u0433\u0430\u0435\u043c)
-const FAV_ALL=['track','rider','stunt'];
+// 2.7.3: \u0443 \u0442\u0440\u0430\u0441\u0441\u044b \u0441\u0432\u043e\u0435\u0433\u043e \u0438\u0437\u0431\u0440\u0430\u043d\u043d\u043e\u0433\u043e \u043d\u0435\u0442 \u2014 \u0435\u0451 \u043b\u0438\u043c\u0438\u0442 \u0432\u0441\u0435\u0433\u0434\u0430 40 000; \u0441\u0435\u0440\u0434\u0435\u0447\u043a\u043e \u0434\u0435\u043b\u0438\u0442 60 000 \u043c\u0438\u043d\u0438-\u0438\u0433\u0440 \u043c\u0435\u0436\u0434\u0443 Rider \u0438 \u0421\u0442\u0430\u043d\u0442
+const FAV_ALL=['rider','stunt'];
+const GAME_KEYS=['track','rider','stunt'];
 const TRK_CAP=40000,TRK_FAV_CAP=60000;
 const DAILY_M=40000;
 const SEASON={name:'\u042d\u043c\u043e\u0446\u0438\u0438 \u043b\u0443\u0447\u0448\u0435 \u041f\u041a',end:Date.parse('2026-12-31T23:59:59+03:00'),lvlXp:1000,max:100};
@@ -1440,7 +1445,7 @@ function fresh(){return{v:25,pv:'',blat:0,holds:[],styles:[],offStyles:[],paidSt
   bank:[],tote:{d:'',n:0,card:null},up:[],upo:null,shop:{t:0,list:[],got:[]},promo:{},free:{sc:0,tc:0,p:freeP()},
   veh:{car:newVeh('car'),bike:newVeh('bike')},colors:['white','black','orange','grey'],wheels:['std'],kits:['none'],
   show:[],priv:{worth:false,best:false,veh:false},debt:{m:0,k:0},pays:[],
-  author:null,hint:{ref:0,share:''},cmt:0,nick:'',inbox:[],gifts:[],rd:[],ka:[],
+  author:null,hint:{ref:0,share:''},cmt:0,nick:'',inbox:[],gifts:['g273'],rd:[],ka:[],
   stats:{sold:0,bought:0,listed:0,quick:0,flips:0,wheelie:0,up:0,tote:0,tricks:0},welcome:'new'}}
 
 function cleanItem(x){
@@ -1508,7 +1513,7 @@ function normalize(o){
   if(o.games&&typeof o.games==='object'){
     for(const g of PAY_GAMES)if(o.games[g])s.games[g]={best:num(o.games[g].best)};
     s.games.acc=num(o.games.acc);s.games.runs=num(o.games.runs);
-    const w=o.games.w;if(w&&typeof w==='object'){s.games.w.t0=num(w.t0);if(w.e&&typeof w.e==='object')for(const g of FAV_ALL)if(num(w.e[g])>0)s.games.w.e[g]=num(w.e[g])}
+    const w=o.games.w;if(w&&typeof w==='object'){s.games.w.t0=num(w.t0);if(w.e&&typeof w.e==='object')for(const g of GAME_KEYS)if(num(w.e[g])>0)s.games.w.e[g]=num(w.e[g])}
   }
   if(o.track&&typeof o.track==='object'){
     const tr=o.track,T=s.track;
@@ -1742,19 +1747,20 @@ function rollSticker(c){const C=STK_CASES[c]||STK_CASES.emo;const col=STK_CASES[
 function skinOdds(){const out=[];SKIN_R.forEach((R,r)=>{const l=Object.keys(SKINS).filter(k=>SKINS[k].r===r&&!SKINS[k].free&&!SKINS[k].season);l.forEach(k=>out.push({v:k,p:R.w/100/l.length}))});return out}
 function stickerOdds(c){const C=STK_CASES[c]||STK_CASES.emo;const col=STK_CASES[c]?c:'emo';const out=[];STK_RANK.forEach(r=>{const l=Object.keys(STICKERS).filter(k=>STICKERS[k].r===r&&STICKERS[k].col===col);l.forEach(k=>out.push({v:k,p:C.w[r]/100/l.length}))});return out}
 
-/* ---------- \u043c\u0438\u043d\u0438-\u0438\u0433\u0440\u044b: \u043e\u0431\u0449\u0438\u0439 \u043b\u0438\u043c\u0438\u0442 60 000 \u0437\u0430 12 \u0447\u0430\u0441\u043e\u0432 ---------- */
+/* ---------- \u043c\u0438\u043d\u0438-\u0438\u0433\u0440\u044b: \u043b\u0438\u043c\u0438\u0442 60 000 \u0437\u0430 12 \u0447\u0430\u0441\u043e\u0432; 2.7.3: \u0442\u0440\u0430\u0441\u0441\u0430 \u2014 \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e 40 000 \u0441\u0432\u0435\u0440\u0445\u0443 ---------- */
 // \u041b\u0438\u043c\u0438\u0442 \u0434\u0435\u043b\u0438\u0442\u0441\u044f \u043c\u0435\u0436\u0434\u0443 \u0440\u0435\u0436\u0438\u043c\u0430\u043c\u0438: \u043b\u044e\u0431\u0438\u043c\u044b\u0435 (\u0441\u0435\u0440\u0434\u0435\u0447\u043a\u043e) \u0432\u0435\u0441\u044f\u0442 1,5, \u043e\u0441\u0442\u0430\u043b\u044c\u043d\u044b\u0435 1. \u0421 \u043f\u044f\u0442\u044c\u044e \u0440\u0435\u0436\u0438\u043c\u0430\u043c\u0438: 15 000 \u0438 10 000.
 function gameCaps(S){const w=g=>S.fav.includes(g)?FAV_W:1;const sum=PAY_GAMES.reduce((a,g)=>a+w(g),0);const o={};PAY_GAMES.forEach(g=>{o[g]=Math.floor(GAME_TOTAL*w(g)/sum)});return o}
-function trkCap(S){return S.fav.includes('track')?TRK_FAV_CAP:TRK_CAP}
+function trkCap(S){return TRK_CAP}
 const winFresh=(S,now)=>{const W=S.games.w;return!W.t0||now-W.t0>=GAME_WIN};
-function gameEarned(S,now){if(winFresh(S,now))return 0;let t=0;for(const g in S.games.w.e)t+=num(S.games.w.e[g]);return t}
+// \u0437\u0430\u0440\u0430\u0431\u043e\u0442\u0430\u043d\u043e \u043c\u0438\u043d\u0438-\u0438\u0433\u0440\u0430\u043c\u0438 (\u0431\u0435\u0437 \u0442\u0440\u0430\u0441\u0441\u044b \u2014 \u0443 \u043d\u0435\u0451 \u0441\u0432\u043e\u0439 \u043b\u0438\u043c\u0438\u0442)
+function gameEarned(S,now){if(winFresh(S,now))return 0;let t=0;for(const g in S.games.w.e)if(g!=='track')t+=num(S.games.w.e[g]);return t}
+function trkEarned(S,now){return winFresh(S,now)?0:num(S.games.w.e.track)}
 function gameLeft(S,g,now){
   const fresh=winFresh(S,now);const e=fresh?0:num(S.games.w.e[g]);const tot=gameEarned(S,now);
   return Math.max(0,Math.min((gameCaps(S)[g]||0)-e,GAME_TOTAL-tot));
 }
 function trkLeft(S,now){
-  const fresh=winFresh(S,now);const e=fresh?0:num(S.games.w.e.track);const tot=gameEarned(S,now);
-  return Math.max(0,Math.min(trkCap(S)-e,GAME_TOTAL-tot));
+  return Math.max(0,TRK_CAP-trkEarned(S,now));
 }
 function gameReset(S,now){return winFresh(S,now)?0:S.games.w.t0+GAME_WIN}
 const RATE={rider:2600,stunt:2600};
@@ -2209,7 +2215,7 @@ const ACTIONS={
       clean:ver.clean,totalMs:ver.totalMs,prevBestMs,trackRec,
       secMs:ver.secMs,prevSecMs,secRecs,summaries:ver.summaries,replays:ver.replays,
       rawCoins,money,capped:money<rawCoins,keys,xp,
-      left:trkLeft(S,ctx.now),cap:trkCap(S),total:GAME_TOTAL-gameEarned(S,ctx.now),reset:gameReset(S,ctx.now),
+      left:trkLeft(S,ctx.now),cap:trkCap(S),total:trkLeft(S,ctx.now),reset:gameReset(S,ctx.now),
       veh:trkVehSnap(S)
     };
   },
@@ -2421,6 +2427,6 @@ function checkComment(text){
 }
 // ==/FILTER==
 
-return{get RNG(){return RNG},rnd,pick,seeded,withRng,seq,same,wpick,wIdx,RU_LET,UA_LET,KZ_LET,US_LET,DE_LET,FR_LET,ES_LET,AE_LET,COUNTRY,COUNTRIES,RU_TOP,RU_PLAIN,UA_REG,KZ_REG,US_REG,US_LOOK,EU_REG,DE_CITY,AE_REG,topCodes,RU_REG,REG,RMAP,DEMAP,digitsStr,letters,RULES3,RULES4,RULES_SHORT,RULES_AE,lrun,L3,SERIES_RU,WINGED_D,NO_BONUS_D,WINGED_L,WINGED_AE,LRULES,BASE,MATS,WEARS,FONTS,wearOf,floatMult,BUILTIN_PAT,OV,setOv,getOv,patInfo,genPlate,plateKey,plateText,niceRound,comboOf,APC,appraise,rollItem,MAT_W,AE_B,TIERS,EU_K,REG_AVG,regionPrice,caseRoll,LAT,LOOK_LAT,CYR,toLat,normPlateSearch,has,cleanPlate,cleanItemFields,parsePlateInput,checkPlateInput,TRK_HZ,TRK_SIN,trkSin,trkCos,trkAngDiff,trkIsqrt,trkAtan2,trkRng,fmtMs,fmtDeltaMs,TRK_INP_CH,trkPackInputs,trkUnpackInputs,TRK_DIFFS,TRK_LENS,TRK_SECS,TRK_ROADS,TRK_ROAD_IDS,TRK_TUT,TRK_TAP_GAP,trkRoad,trkSecKey,TRK_SEC_KEYS,TRK_MAIN,trkScopeTrack,trkScopeSec,trkBuildSectionSpec,trkSamplePts,trkCreateSection,TRK_GT_MIN,trkSplitReplay,trkSimSection,trkVerifyRun,trkRecordBotSection,_TRK_BOTS,trkBots,MSK,BOX_CAP,KEY_COINS,GOLD_RATE,GAME_TOTAL,PAY_GAMES,FAV_ALL,TRK_CAP,DAILY_M,SEASON,WEEK_XP,BANK,TOTE,CLICK,FIRE,RUN_KEEP,SKINS,STICKERS,COLLECTIONS,colOf,SKIN_R,STK_R,STK_RANK,SKIN_CASE,STK_CASES,COLORS,WHEELS,KITS,TITLES,PLUS,plusTier,STATUS_N,REF_REW,REF_CAP,INV_REW,REF_LVL,refRewardFor,invRewardFor,refCapFor,refCoinsFor,refBlatFor,invCoinsFor,invBlatFor,SPECIAL,buildPass,PASS,QUESTS,QUEST_XP,num,fmtN,pluralW,fmt,keyN,pad8,median,hashStr,mskDate,mskHour,mskMidnight,dayNum,weekId,weekEnd,INVIS,cleanNick,cleanText,newVeh,newTrackBest,newTrack,trkVehSnap,freeP,fresh,cleanItem,priceItem,keepPrice,PRICE_V,reprice,cleanGive,normalize,seasonOn,level,lvlPct,isPrem,worth,badges,addXp,ensureDaily,quest,questReady,claimable,dayReady,fireAlive,fireCanFix,fireFixAt,rbReady,rbPart,weekOpts,weekTick,rewardText,addPlate,addInv,grant,claimLevel,inbox,buyback,invValue,invBuyback,sellQuick,unmount,STK_MAX,skinKey,glued,stkOf,fixSid,syncSt,takeSkin,stkValue,plateLocked,skinLocked,stkLocked,rollSkin,rollSticker,skinOdds,stickerOdds,gameCaps,trkCap,winFresh,gameEarned,gameLeft,trkLeft,gameReset,RATE,RATE_Q,scoreCap,TOTE_SKINS,toteCard,toteProbs,UP,upChance,upGoal,upSkinTargets,UP_D,UPIDX,upIndex,lowerBound,upOffers,upStake,shopOffers,ensureShop,shopEnds,GameError,fail,int,rid,needCoins,needKeys,pay,rollOne,BLAT_STYLES,BLAT_SETS,ownLook,hasLook,activeLooks,hasBlatPlate,BLAT_PACKS,marketFunds,spendBlat,ACTIONS,needAdm,act,OPTIMISTIC,LOOK_V,LOOK_T,V,BAD_ROOTS,BAD_GLUED,normFilter,words,hasBad,hasBad1,TLD,LINK_RES,hasLink,checkComment,TRK_MAX_TICKS,TRK_ANG_FULL,TRK_ANG_MASK,TRK_FP,TRK_GT_MAX,DAY,WEEK,INV_CAP,BUYBACK,FEE,MAX_LIST,MIN_ASK,MAX_ASK,START_BAL,GAME_WIN,KEY_EVERY,FAV_W,FAV_MAX,TRK_FAV_CAP,RUN_TTL,STICKER_CASE,REF_PREM,INV_PREM,INV_DAYS,FREE,PREM};
+return{get RNG(){return RNG},rnd,pick,seeded,withRng,seq,same,wpick,wIdx,RU_LET,UA_LET,KZ_LET,US_LET,DE_LET,FR_LET,ES_LET,AE_LET,COUNTRY,COUNTRIES,RU_TOP,RU_PLAIN,UA_REG,KZ_REG,US_REG,US_LOOK,EU_REG,DE_CITY,AE_REG,topCodes,RU_REG,REG,RMAP,DEMAP,digitsStr,letters,RULES3,RULES4,RULES_SHORT,RULES_AE,lrun,L3,SERIES_RU,WINGED_D,NO_BONUS_D,WINGED_L,WINGED_AE,LRULES,BASE,MATS,WEARS,FONTS,wearOf,floatMult,BUILTIN_PAT,OV,setOv,getOv,patInfo,genPlate,plateKey,plateText,niceRound,comboOf,APC,appraise,rollItem,MAT_W,AE_B,TIERS,EU_K,REG_AVG,regionPrice,caseRoll,LAT,LOOK_LAT,CYR,toLat,normPlateSearch,has,cleanPlate,cleanItemFields,parsePlateInput,checkPlateInput,TRK_HZ,TRK_SIN,trkSin,trkCos,trkAngDiff,trkIsqrt,trkAtan2,trkRng,fmtMs,fmtDeltaMs,TRK_INP_CH,trkPackInputs,trkUnpackInputs,TRK_DIFFS,TRK_LENS,TRK_SECS,TRK_ROADS,TRK_ROAD_IDS,TRK_TUT,TRK_TAP_GAP,trkRoad,trkSecKey,TRK_SEC_KEYS,TRK_MAIN,trkScopeTrack,trkScopeSec,trkBuildSectionSpec,trkSamplePts,trkCreateSection,TRK_GT_MIN,trkSplitReplay,trkSimSection,trkVerifyRun,trkRecordBotSection,_TRK_BOTS,trkBots,MSK,BOX_CAP,SYS_GIFTS,KEY_COINS,GOLD_RATE,GAME_TOTAL,PAY_GAMES,FAV_ALL,GAME_KEYS,TRK_CAP,DAILY_M,SEASON,WEEK_XP,BANK,TOTE,CLICK,FIRE,RUN_KEEP,SKINS,STICKERS,COLLECTIONS,colOf,SKIN_R,STK_R,STK_RANK,SKIN_CASE,STK_CASES,COLORS,WHEELS,KITS,TITLES,PLUS,plusTier,STATUS_N,REF_REW,REF_CAP,INV_REW,REF_LVL,refRewardFor,invRewardFor,refCapFor,refCoinsFor,refBlatFor,invCoinsFor,invBlatFor,SPECIAL,buildPass,PASS,QUESTS,QUEST_XP,num,fmtN,pluralW,fmt,keyN,pad8,median,hashStr,mskDate,mskHour,mskMidnight,dayNum,weekId,weekEnd,INVIS,cleanNick,cleanText,newVeh,newTrackBest,newTrack,trkVehSnap,freeP,fresh,cleanItem,priceItem,keepPrice,PRICE_V,reprice,cleanGive,normalize,seasonOn,level,lvlPct,isPrem,worth,badges,addXp,ensureDaily,quest,questReady,claimable,dayReady,fireAlive,fireCanFix,fireFixAt,rbReady,rbPart,weekOpts,weekTick,rewardText,addPlate,addInv,grant,claimLevel,inbox,buyback,invValue,invBuyback,sellQuick,unmount,STK_MAX,skinKey,glued,stkOf,fixSid,syncSt,takeSkin,stkValue,plateLocked,skinLocked,stkLocked,rollSkin,rollSticker,skinOdds,stickerOdds,gameCaps,trkCap,winFresh,gameEarned,trkEarned,gameLeft,trkLeft,gameReset,RATE,RATE_Q,scoreCap,TOTE_SKINS,toteCard,toteProbs,UP,upChance,upGoal,upSkinTargets,UP_D,UPIDX,upIndex,lowerBound,upOffers,upStake,shopOffers,ensureShop,shopEnds,GameError,fail,int,rid,needCoins,needKeys,pay,rollOne,BLAT_STYLES,BLAT_SETS,ownLook,hasLook,activeLooks,hasBlatPlate,BLAT_PACKS,marketFunds,spendBlat,ACTIONS,needAdm,act,OPTIMISTIC,LOOK_V,LOOK_T,V,BAD_ROOTS,BAD_GLUED,normFilter,words,hasBad,hasBad1,TLD,LINK_RES,hasLink,checkComment,TRK_MAX_TICKS,TRK_ANG_FULL,TRK_ANG_MASK,TRK_FP,TRK_GT_MAX,DAY,WEEK,INV_CAP,BUYBACK,FEE,MAX_LIST,MIN_ASK,MAX_ASK,START_BAL,GAME_WIN,KEY_EVERY,FAV_W,FAV_MAX,TRK_FAV_CAP,RUN_TTL,STICKER_CASE,REF_PREM,INV_PREM,INV_DAYS,FREE,PREM};
 })();
 })(typeof window!=='undefined'?window:globalThis);
